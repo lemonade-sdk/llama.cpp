@@ -1,27 +1,27 @@
 {
   "schema_version": 1,
   "kind": "qualification_record",
-  "generated_at": "2026-11-30T05:04:30Z",
+  "generated_at": "2026-11-30T12:19:50Z",
   "build": {
-    "build_id": "llama-bin-win-rocm-10.0-x64.zip@46204921914",
-    "artifact": "llama-b12843-bin-win-rocm-10.0-x64.zip",
+    "build_id": "llama-bin-win-rocm-10.0-x64.zip@46260314103",
+    "artifact": "llama-b12844-bin-win-rocm-10.0-x64.zip",
     "os": "win",
     "rocm_version": "10.0",
-    "llamacpp_tag": "b12843",
-    "upstream_sha": "918fe468dbaae80bcdaf975c1b368023f2578ead",
-    "gfx_target": "gfx1151",
-    "hardware_validated": true,
-    "run_id": "46204921914",
+    "llamacpp_tag": "b12844",
+    "upstream_sha": "db1165480c214ae0634bb6ad8a6ddc3783f6022b",
+    "gfx_target": null,
+    "hardware_validated": false,
+    "run_id": "46260314103",
     "run_attempt": "1"
   },
   "overall": "pass",
   "promoted": true,
   "counts": {
-    "pass": 13,
+    "pass": 8,
     "fail": 0,
     "warn": 0,
     "skip": 2,
-    "total": 15
+    "total": 10
   },
   "tiers": {
     "tier0": {
@@ -70,7 +70,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 11171,
+          "duration_ms": 20593,
           "error": null,
           "details": {
             "binary": "ggml-hip.dll",
@@ -183,7 +183,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 328,
+          "duration_ms": 343,
           "error": null,
           "details": {
             "binaries_scanned": 50,
@@ -220,7 +220,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 32,
+          "duration_ms": 31,
           "error": null,
           "details": {
             "returncode": 0,
@@ -235,14 +235,14 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 4093,
+          "duration_ms": 3419,
           "error": null,
           "details": {
             "entries": 51,
             "missing": [],
-            "bytes": 245664208,
-            "sha256": "fac4b6cabf3fded6cb7ecaf0a478df69e2499a88a50d61b2d59f0fe95084968d",
-            "expected_sha256": "fac4b6cabf3fded6cb7ecaf0a478df69e2499a88a50d61b2d59f0fe95084968d"
+            "bytes": 245664204,
+            "sha256": "bcf0f349b9d92529e04bf648fb1869b06c27e3ea65d5737ceb5155bd1c6ab714",
+            "expected_sha256": "bcf0f349b9d92529e04bf648fb1869b06c27e3ea65d5737ceb5155bd1c6ab714"
           }
         },
         {
@@ -251,7 +251,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 328,
+          "duration_ms": 360,
           "error": null,
           "details": {
             "rocm_dirs_searched": 5,
@@ -261,117 +261,6 @@
               "hipblas.dll"
             ],
             "unresolved": {}
-          }
-        }
-      ]
-    },
-    "tier1": {
-      "status": "pass",
-      "tier_name": "GPU functional inference",
-      "counts": {
-        "pass": 5,
-        "fail": 0,
-        "warn": 0,
-        "skip": 0,
-        "total": 5
-      },
-      "tests": [
-        {
-          "id": "T1.1",
-          "name": "server boot",
-          "tier": "tier1",
-          "status": "pass",
-          "gating": true,
-          "duration_ms": null,
-          "error": null,
-          "details": {
-            "port": 8231,
-            "args": [
-              "--ctx-size",
-              "4096",
-              "--jinja",
-              "--metrics",
-              "-lv",
-              "4"
-            ]
-          }
-        },
-        {
-          "id": "T1.2",
-          "name": "GPU really did the work",
-          "tier": "tier1",
-          "status": "pass",
-          "gating": true,
-          "duration_ms": 0,
-          "error": null,
-          "details": {
-            "gpu_proof": [
-              "using device ROCm0 (AMD Radeon(TM) 8060S Graphics)",
-              "ROCm0 model buffer size = 358.78 MiB"
-            ],
-            "devices_selected": [
-              {
-                "device": "ROCm0",
-                "name": "AMD Radeon(TM) 8060S Graphics"
-              }
-            ],
-            "model_buffers_mib": [
-              [
-                "ROCm0",
-                358.78
-              ]
-            ],
-            "requested_offload_line": "offloaded 29/29 layers to GPU",
-            "props_status": 200,
-            "props_n_gpu_layers": null
-          }
-        },
-        {
-          "id": "T1.3",
-          "name": "response well-formed",
-          "tier": "tier1",
-          "status": "pass",
-          "gating": true,
-          "duration_ms": 609,
-          "error": null,
-          "details": {
-            "finish_reason": "stop",
-            "chars": 656,
-            "reasoning_chars": 625,
-            "answer_chars": 31,
-            "sample": "Okay, the user is asking for the capital of France in a single short paragraph. Let me think. I know that France's capital is Paris. But how to phrase this concisely?\n\nFirst, I need to make sure I'm not missing any other information. The capital is indeed Paris. So the answer is straightforward. I should mention the city and its significance. Maybe start with \"The capital of France is Paris.\" Then",
-            "replacement_chars": 0
-          }
-        },
-        {
-          "id": "T1.4",
-          "name": "greedy determinism",
-          "tier": "tier1",
-          "status": "pass",
-          "gating": false,
-          "duration_ms": 531,
-          "error": null,
-          "details": {
-            "prompt": "What is 2 + 2?",
-            "identical": true,
-            "first": "Okay, so the user is asking, \"What is 2 + 2?\" Hmm, that's a simple math problem. Let me think. Well, addition is combining numbers, right? So 2 plus 2... Well, adding two 2s together. Let me visualize it. If I",
-            "second": "Okay, so the user is asking, \"What is 2 + 2?\" Hmm, that's a simple math problem. Let me think. Well, addition is combining numbers, right? So 2 plus 2... Well, adding two 2s together. Let me visualize it. If I"
-          }
-        },
-        {
-          "id": "T1.5",
-          "name": "reasoning pass completed",
-          "tier": "tier1",
-          "status": "pass",
-          "gating": false,
-          "duration_ms": 0,
-          "error": null,
-          "details": {
-            "reasoning_chars": 625,
-            "answer_chars": 31,
-            "finish_reason": "stop",
-            "reasoning_sample": "Okay, the user is asking for the capital of France in a single short paragraph. Let me think. I know that France's capital is Paris. But how to phrase this concisely?\n\nFirst, I need to make sure I'm n",
-            "answer_sample": "The capital of France is Paris."
           }
         }
       ]
@@ -426,8 +315,6 @@
       "gfx1201"
     ],
     "missing_from_binary": [],
-    "hardware_validated": [
-      "gfx1151"
-    ]
+    "hardware_validated": []
   }
 }
