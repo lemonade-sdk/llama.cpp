@@ -1,27 +1,27 @@
 {
   "schema_version": 1,
   "kind": "qualification_record",
-  "generated_at": "2026-12-01T03:31:45Z",
+  "generated_at": "2026-12-01T17:13:47Z",
   "build": {
-    "build_id": "llama-bin-win-rocm-7.14-x64.zip@46327085046",
-    "artifact": "llama-b12853-bin-win-rocm-7.14-x64.zip",
+    "build_id": "llama-bin-win-rocm-7.14-x64.zip@46415036645",
+    "artifact": "llama-b12866-bin-win-rocm-7.14-x64.zip",
     "os": "win",
     "rocm_version": "7.14",
-    "llamacpp_tag": "b12853",
-    "upstream_sha": "57577675aaefbc37119e7246f526843af2f44836",
-    "gfx_target": "gfx1151",
-    "hardware_validated": true,
-    "run_id": "46327085046",
+    "llamacpp_tag": "b12866",
+    "upstream_sha": "81a22ceb7bf3026860664cc08d8918849c7ad65d",
+    "gfx_target": null,
+    "hardware_validated": false,
+    "run_id": "46415036645",
     "run_attempt": "1"
   },
   "overall": "pass",
   "promoted": true,
   "counts": {
-    "pass": 13,
+    "pass": 8,
     "fail": 0,
     "warn": 0,
     "skip": 2,
-    "total": 15
+    "total": 10
   },
   "tiers": {
     "tier0": {
@@ -61,7 +61,7 @@
           "details": {
             "backend": "ggml-hip.dll",
             "exists": true,
-            "bytes": 1237272064
+            "bytes": 1237273088
           }
         },
         {
@@ -70,11 +70,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 20625,
+          "duration_ms": 21531,
           "error": null,
           "details": {
             "binary": "ggml-hip.dll",
-            "bytes_scanned": 1237272064,
+            "bytes_scanned": 1237273088,
             "bundle_magic_count": 143,
             "expected_count": 20,
             "present_count": 20,
@@ -183,7 +183,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 344,
+          "duration_ms": 593,
           "error": null,
           "details": {
             "binaries_scanned": 50,
@@ -220,7 +220,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 46,
+          "duration_ms": 31,
           "error": null,
           "details": {
             "returncode": 0,
@@ -235,14 +235,14 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 3241,
+          "duration_ms": 3123,
           "error": null,
           "details": {
             "entries": 51,
             "missing": [],
-            "bytes": 246644212,
-            "sha256": "ea62966ff02e30cccc28d70fa00dd8a063b6a1c06ee892a34bd0211de8d60a75",
-            "expected_sha256": "ea62966ff02e30cccc28d70fa00dd8a063b6a1c06ee892a34bd0211de8d60a75"
+            "bytes": 246695237,
+            "sha256": "69781bd2886ec5a3fadcfbda30588ef7bab3a978c27fa8e154cbe4673a49b875",
+            "expected_sha256": "69781bd2886ec5a3fadcfbda30588ef7bab3a978c27fa8e154cbe4673a49b875"
           }
         },
         {
@@ -251,7 +251,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 358,
+          "duration_ms": 625,
           "error": null,
           "details": {
             "rocm_dirs_searched": 5,
@@ -261,117 +261,6 @@
               "hipblas.dll"
             ],
             "unresolved": {}
-          }
-        }
-      ]
-    },
-    "tier1": {
-      "status": "pass",
-      "tier_name": "GPU functional inference",
-      "counts": {
-        "pass": 5,
-        "fail": 0,
-        "warn": 0,
-        "skip": 0,
-        "total": 5
-      },
-      "tests": [
-        {
-          "id": "T1.1",
-          "name": "server boot",
-          "tier": "tier1",
-          "status": "pass",
-          "gating": true,
-          "duration_ms": null,
-          "error": null,
-          "details": {
-            "port": 8231,
-            "args": [
-              "--ctx-size",
-              "4096",
-              "--jinja",
-              "--metrics",
-              "-lv",
-              "4"
-            ]
-          }
-        },
-        {
-          "id": "T1.2",
-          "name": "GPU really did the work",
-          "tier": "tier1",
-          "status": "pass",
-          "gating": true,
-          "duration_ms": 16,
-          "error": null,
-          "details": {
-            "gpu_proof": [
-              "using device ROCm0 (AMD Radeon(TM) 8060S Graphics)",
-              "ROCm0 model buffer size = 358.78 MiB"
-            ],
-            "devices_selected": [
-              {
-                "device": "ROCm0",
-                "name": "AMD Radeon(TM) 8060S Graphics"
-              }
-            ],
-            "model_buffers_mib": [
-              [
-                "ROCm0",
-                358.78
-              ]
-            ],
-            "requested_offload_line": "offloaded 29/29 layers to GPU",
-            "props_status": 200,
-            "props_n_gpu_layers": null
-          }
-        },
-        {
-          "id": "T1.3",
-          "name": "response well-formed",
-          "tier": "tier1",
-          "status": "pass",
-          "gating": true,
-          "duration_ms": 530,
-          "error": null,
-          "details": {
-            "finish_reason": "stop",
-            "chars": 656,
-            "reasoning_chars": 625,
-            "answer_chars": 31,
-            "sample": "Okay, the user is asking for the capital of France in a single short paragraph. Let me think. I know that France's capital is Paris. But how to phrase this concisely?\n\nFirst, I need to make sure I'm not missing any other information. The capital is indeed Paris. So the answer is straightforward. I should mention the city and its significance. Maybe start with \"The capital of France is Paris.\" Then",
-            "replacement_chars": 0
-          }
-        },
-        {
-          "id": "T1.4",
-          "name": "greedy determinism",
-          "tier": "tier1",
-          "status": "pass",
-          "gating": false,
-          "duration_ms": 452,
-          "error": null,
-          "details": {
-            "prompt": "What is 2 + 2?",
-            "identical": true,
-            "first": "Okay, so the user is asking, \"What is 2 + 2?\" Hmm, that's a simple math problem. Let me think. Well, addition is combining numbers, right? So 2 plus 2... Well, adding two 2s together. Let me visualize it. If I",
-            "second": "Okay, so the user is asking, \"What is 2 + 2?\" Hmm, that's a simple math problem. Let me think. Well, addition is combining numbers, right? So 2 plus 2... Well, adding two 2s together. Let me visualize it. If I"
-          }
-        },
-        {
-          "id": "T1.5",
-          "name": "reasoning pass completed",
-          "tier": "tier1",
-          "status": "pass",
-          "gating": false,
-          "duration_ms": 0,
-          "error": null,
-          "details": {
-            "reasoning_chars": 625,
-            "answer_chars": 31,
-            "finish_reason": "stop",
-            "reasoning_sample": "Okay, the user is asking for the capital of France in a single short paragraph. Let me think. I know that France's capital is Paris. But how to phrase this concisely?\n\nFirst, I need to make sure I'm n",
-            "answer_sample": "The capital of France is Paris."
           }
         }
       ]
@@ -426,8 +315,6 @@
       "gfx1201"
     ],
     "missing_from_binary": [],
-    "hardware_validated": [
-      "gfx1151"
-    ]
+    "hardware_validated": []
   }
 }
