@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
   "kind": "qualification_record",
-  "generated_at": "2026-11-30T12:19:50Z",
+  "generated_at": "2026-12-01T03:31:45Z",
   "build": {
-    "build_id": "llama-bin-ubuntu-rocm-10.0-x64.tar.gz@46260314103",
-    "artifact": "llama-b12844-bin-ubuntu-rocm-10.0-x64.tar.gz",
+    "build_id": "llama-bin-ubuntu-rocm-10.0-x64.tar.gz@46327085046",
+    "artifact": "llama-b12853-bin-ubuntu-rocm-10.0-x64.tar.gz",
     "os": "ubuntu",
     "rocm_version": "10.0",
-    "llamacpp_tag": "b12844",
-    "upstream_sha": "db1165480c214ae0634bb6ad8a6ddc3783f6022b",
+    "llamacpp_tag": "b12853",
+    "upstream_sha": "57577675aaefbc37119e7246f526843af2f44836",
     "gfx_target": null,
     "hardware_validated": false,
-    "run_id": "46260314103",
+    "run_id": "46327085046",
     "run_attempt": "1"
   },
   "overall": "pass",
@@ -61,7 +61,7 @@
           "details": {
             "backend": "libggml-hip.so",
             "exists": true,
-            "bytes": 1660303560
+            "bytes": 1669442712
           }
         },
         {
@@ -70,11 +70,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 22170,
+          "duration_ms": 28670,
           "error": null,
           "details": {
             "binary": "libggml-hip.so",
-            "bytes_scanned": 1660303560,
+            "bytes_scanned": 1669442712,
             "bundle_magic_count": 143,
             "expected_count": 27,
             "present_count": 27,
@@ -204,7 +204,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 3,
+          "duration_ms": 6,
           "error": null,
           "details": {
             "binaries_scanned": 50,
@@ -222,7 +222,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 4,
+          "duration_ms": 6,
           "error": null,
           "details": {
             "glibc_required": "2.38",
@@ -289,7 +289,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 2,
+          "duration_ms": 4,
           "error": null,
           "details": {
             "leaked": {}
@@ -301,7 +301,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 16,
+          "duration_ms": 20,
           "error": null,
           "details": {
             "returncode": 0,
@@ -316,14 +316,14 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 7016,
+          "duration_ms": 9031,
           "error": null,
           "details": {
             "entries": 51,
             "missing": [],
-            "bytes": 332854351,
-            "sha256": "6f76c6275a0d0b46e14807777b54846b2d738da07ef13319b3bad8f4ce1bb17c",
-            "expected_sha256": "6f76c6275a0d0b46e14807777b54846b2d738da07ef13319b3bad8f4ce1bb17c"
+            "bytes": 335292985,
+            "sha256": "a5c60d2f7eb8b14e0936154c0f5c54c8a7ff82a3bf039ed5c25b3ae27045cde1",
+            "expected_sha256": "a5c60d2f7eb8b14e0936154c0f5c54c8a7ff82a3bf039ed5c25b3ae27045cde1"
           }
         },
         {
@@ -332,7 +332,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 3,
+          "duration_ms": 5,
           "error": null,
           "details": {
             "rocm_dirs_searched": 5,
