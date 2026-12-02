@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
   "kind": "qualification_record",
-  "generated_at": "2026-12-01T17:13:47Z",
+  "generated_at": "2026-12-02T00:27:05Z",
   "build": {
-    "build_id": "llama-bin-ubuntu-rocm-10.2-x64.tar.gz@46415036645",
-    "artifact": "llama-b12866-bin-ubuntu-rocm-10.2-x64.tar.gz",
+    "build_id": "llama-bin-ubuntu-rocm-10.2-x64.tar.gz@46542786340",
+    "artifact": "llama-b12886-bin-ubuntu-rocm-10.2-x64.tar.gz",
     "os": "ubuntu",
     "rocm_version": "10.2",
-    "llamacpp_tag": "b12866",
-    "upstream_sha": "81a22ceb7bf3026860664cc08d8918849c7ad65d",
+    "llamacpp_tag": "b12886",
+    "upstream_sha": "1f1e6cb26a478c772d8d1c1d456f62ecd1a3be6c",
     "gfx_target": null,
     "hardware_validated": false,
-    "run_id": "46415036645",
+    "run_id": "46542786340",
     "run_attempt": "1"
   },
   "overall": "pass",
@@ -61,7 +61,7 @@
           "details": {
             "backend": "libggml-hip.so",
             "exists": true,
-            "bytes": 1810266480
+            "bytes": 1810708920
           }
         },
         {
@@ -70,11 +70,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 23790,
+          "duration_ms": 23752,
           "error": null,
           "details": {
             "binary": "libggml-hip.so",
-            "bytes_scanned": 1810266480,
+            "bytes_scanned": 1810708920,
             "bundle_magic_count": 143,
             "expected_count": 29,
             "present_count": 29,
@@ -307,7 +307,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 15,
+          "duration_ms": 133,
           "error": null,
           "details": {
             "returncode": 0,
@@ -322,14 +322,14 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 5777,
+          "duration_ms": 4930,
           "error": null,
           "details": {
             "entries": 51,
             "missing": [],
-            "bytes": 362227927,
-            "sha256": "442c4a09d01254b65ac1bc0b6a71bbf8f382336b6de910dd52260fbd7022a92d",
-            "expected_sha256": "442c4a09d01254b65ac1bc0b6a71bbf8f382336b6de910dd52260fbd7022a92d"
+            "bytes": 362346485,
+            "sha256": "0410cabd550c628ca9f124dde4102c55d3d268cb299824c486aa1a55acef7189",
+            "expected_sha256": "0410cabd550c628ca9f124dde4102c55d3d268cb299824c486aa1a55acef7189"
           }
         },
         {
