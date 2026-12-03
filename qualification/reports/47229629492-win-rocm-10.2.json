@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "kind": "qualification_record",
+  "generated_at": "2026-12-03T23:54:55Z",
+  "build": {
+    "build_id": "llama-b12973-bin-win-rocm-10.2-x64.zip@47229629492",
+    "artifact": "llama-b12973-bin-win-rocm-10.2-x64.zip",
+    "os": "win",
+    "rocm_version": "10.2",
+    "llamacpp_tag": "b12973",
+    "upstream_sha": null,
+    "gfx_target": null,
+    "hardware_validated": false,
+    "run_id": "47229629492",
+    "run_attempt": "1"
+  },
+  "overall": "pass",
+  "promoted": true,
+  "counts": {
+    "pass": 1,
+    "fail": 0,
+    "warn": 0,
+    "skip": 0,
+    "total": 1
+  },
+  "tiers": {
+    "tier0": {
+      "status": "pass",
+      "tier_name": "Static artifact verification",
+      "counts": {
+        "pass": 1,
+        "fail": 0,
+        "warn": 0,
+        "skip": 0,
+        "total": 1
+      },
+      "tests": [
+        {
+          "id": "T0.11",
+          "name": "final archive integrity",
+          "tier": "tier0",
+          "status": "pass",
+          "gating": true,
+          "duration_ms": 3874,
+          "error": null,
+          "details": {
+            "entries": 51,
+            "missing": [],
+            "bytes": 296382299,
+            "sha256": "cb89f1062b82f7d27261ce46f04407e90c5286923f74feae3f131c0d38a162d8",
+            "expected_sha256": "cb89f1062b82f7d27261ce46f04407e90c5286923f74feae3f131c0d38a162d8"
+          }
+        }
+      ]
+    }
+  },
+  "promotion": {
+    "blocked_by": []
+  },
+  "gfx": {
+    "requested": [],
+    "present_in_binary": [],
+    "missing_from_binary": [],
+    "hardware_validated": []
+  }
+}
