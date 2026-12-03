@@ -8,8 +8,14 @@ every bug this tier exists to catch -- a dropped gfx target, a missing CPU
 backend, a leaked build path -- is invisible in the build tree and only appears
 in the packaged bytes.
 
+The Windows zip bundles only the HIP runtime (amdhip64_7.dll, amd_comgr.dll,
+rocm_kpack.dll) next to llama-server.exe; the Linux tarball bundles no ROCm.
+ROCm's math libraries (hipBLAS, rocBLAS, hipBLASLt) come from the ROCm the user
+installs on both OSes.
+
 Checks:
-  T0.1  archive contents           -- every binary a user needs is present.
+  T0.1  archive contents           -- every binary a user needs is present,
+                                      and on Windows the bundled HIP runtime.
   T0.2  HIP backend present        -- ggml-hip exists on BOTH OSes and is
                                       large enough to contain GPU code.
   T0.3  gfx target audit           -- the GPU backend really contains code for
@@ -28,16 +34,15 @@ Checks:
                                       launches with, and the one Tier 1 relies
                                       on, are all still accepted (needs
                                       --run-binaries).
-  T0.12 ROCm dependency resolution -- the ROCm libraries this archive needs
+  T0.9  ROCm dependency resolution -- the ROCm libraries this archive needs
                                       exist in the ROCm a user will install
                                       (needs --rocm-dirs).
+  T0.10 bundled HIP runtime matches ROCm -- the HIP runtime shipped in the
+                                      archive is byte-identical to that ROCm
+                                      version's own copy (needs --rocm-dirs).
 
-(T0.11 is emitted separately by check_post_merge.py, which runs on the final
-archives in the release job. T0.9 is retired: it compared the tag in the
-archive's name with its inner folder, but ran before the release job adds the
-tag to the name, so it never compared anything. T0.10 is retired: it checked
-the merge of the Windows CPU zip into the ROCm zips, which the release job no
-longer does. Neither id is reused.)
+T0.11 is emitted separately by check_post_merge.py, which runs on the final
+archives in the release job.
 
 Usage:
     python3 tier0_static.py --archive llama-bin-ubuntu-rocm-10.1-x64.tar.gz \
@@ -47,6 +52,7 @@ Usage:
 
 import argparse
 import fnmatch
+import hashlib
 import json
 import os
 import re
@@ -71,6 +77,11 @@ REQUIRED_LIBS = {
     "win": ["ggml-base.dll", "ggml.dll", "llama.dll", "ggml-hip.dll"],
 }
 
+# Shipped next to llama-server.exe because Windows looks for DLLs in the
+# program's folder before PATH, so a stale amdhip64_7.dll from the display
+# driver in System32 is not picked instead.
+BUNDLED_HIP_RUNTIME = {"ubuntu": [], "win": ["amdhip64_7.dll", "amd_comgr.dll", "rocm_kpack.dll"]}
+
 CPU_VARIANT_GLOB = {"ubuntu": "libggml-cpu-*.so", "win": "ggml-cpu-*.dll"}
 HIP_BACKEND = {"ubuntu": "libggml-hip.so", "win": "ggml-hip.dll"}
 
@@ -87,10 +98,10 @@ BASE_LIBS_LINUX = {
     "libssl.so.3", "libcrypto.so.3",
 }
 
-# ROCm libraries. These are deliberately NOT in the archive: a user installs
-# ROCm separately, and llama.cpp loads it from there at run time. T0.5 records
-# which ones an archive needs; T0.12 confirms they exist in the ROCm that will
-# actually be installed.
+# ROCm libraries. Apart from the bundled HIP runtime these are deliberately NOT
+# in the archive: a user installs ROCm separately, and llama.cpp loads it from
+# there at run time. T0.5 records which ones an archive needs; T0.9 confirms
+# they exist in the ROCm that will actually be installed.
 ROCM_LIB_PREFIXES = (
     "libamdhip64", "libhipblas", "librocblas", "libhipblaslt", "librocsolver",
     "libamd_comgr", "libhsa-runtime64", "librocm", "libroctx", "librocprofiler",
@@ -100,9 +111,10 @@ ROCM_DLL_PREFIXES = (
     "amdhsa", "rocm",
 )
 
-# Windows DLLs supplied by the OS or the MSVC redistributable.
-BASE_DLLS_WIN = ("kernel32", "user32", "advapi32", "ws2_32", "shell32",
-                 "ole32", "oleaut32", "bcrypt", "crypt32", "dbghelp",
+# Windows DLLs supplied by the OS or the MSVC redistributable. gdi32 and ntdll
+# are imported by the bundled HIP runtime.
+BASE_DLLS_WIN = ("kernel32", "user32", "gdi32", "advapi32", "ws2_32", "shell32",
+                 "ole32", "oleaut32", "bcrypt", "crypt32", "dbghelp", "ntdll",
                  "msvcp140", "vcruntime140", "vcruntime140_1", "msvcrt",
                  "api-ms-win-", "ucrtbase", "concrt140", "powrprof",
                  "psapi", "setupapi", "cfgmgr32", "version", "winmm")
@@ -175,6 +187,29 @@ def exe(name, os_name):
     return f"{name}.exe" if os_name == "win" else name
 
 
+def sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _is_rocm(name, os_name):
+    prefixes = ROCM_LIB_PREFIXES if os_name == "ubuntu" else ROCM_DLL_PREFIXES
+    return name.lower().startswith(prefixes)
+
+
+def _rocm_files(rocm_dirs):
+    """Every file in the user-style ROCm runtime folders, by lower-case name."""
+    available = {}
+    for directory in rocm_dirs:
+        if os.path.isdir(directory):
+            for entry in os.listdir(directory):
+                available.setdefault(entry.lower(), os.path.join(directory, entry))
+    return available
+
+
 # ---------------------------------------------------------------------------
 # Checks
 # ---------------------------------------------------------------------------
@@ -183,6 +218,7 @@ def check_contents(root, os_name):
     files = set(listing(root))
     missing = [t for t in (exe(n, os_name) for n in REQUIRED_TOOLS) if t not in files]
     missing += [lib for lib in REQUIRED_LIBS[os_name] if lib not in files]
+    missing += [dll for dll in BUNDLED_HIP_RUNTIME[os_name] if dll not in files]
     if "LICENSE" not in files:
         missing.append("LICENSE")
 
@@ -302,9 +338,11 @@ def _classify_win(imports, present_lower):
 def check_dependencies(root, os_name):
     """Survey every binary's dynamic dependencies.
 
-    ROCm libraries are EXPECTED to be absent -- this repo ships no ROCm.
-    They are recorded so the set a consumer must provide is written down per release.
-    Anything else that does not resolve is a packaging defect and fails.
+    ROCm libraries are recorded as expected-external: apart from the HIP
+    runtime bundled in the Windows zip, the archive relies on the user's ROCm,
+    and the set a consumer must provide is written down per release. Anything
+    else that does not resolve is a packaging defect and fails, and so does a
+    binary whose dependencies cannot be read.
     """
     files = listing(root)
     present = set(files)
@@ -440,10 +478,11 @@ def check_rpath(root, os_name):
 def check_rocm_dependencies(root, os_name, rocm_dirs):
     """Confirm the ROCm libraries this archive needs will actually be there.
 
-    This archive does not contain ROCm. The user installs ROCm separately and
-    llama.cpp loads it at run time. So the archive says "I need a library called
-    libamdhip64.so.7", and whether that is true depends entirely on what the
-    user installed -- something the build machine can tell us nothing about.
+    Apart from the HIP runtime in the Windows zip, this archive does not contain
+    ROCm. The user installs ROCm separately and llama.cpp loads it at run time.
+    So the archive says "I need a library called libamdhip64.so.7", and whether
+    that is true depends entirely on what the user installed -- something the
+    build machine can tell us nothing about.
 
     Checking against the ROCm the archive was COMPILED with would be circular:
     of course the libraries it linked against are present there. The useful
@@ -460,14 +499,9 @@ def check_rocm_dependencies(root, os_name, rocm_dirs):
                 "no ROCm install supplied via --rocm-dirs; nothing to resolve "
                 "the archive's ROCm dependencies against", {})
 
-    available = {}
-    for directory in rocm_dirs:
-        if not os.path.isdir(directory):
-            continue
-        for entry in os.listdir(directory):
-            available.setdefault(entry.lower(), os.path.join(directory, entry))
+    available = _rocm_files(rocm_dirs)
 
-    required, unresolved = set(), {}
+    required, unresolved, unreadable = set(), {}, {}
     for name in listing(root):
         path = os.path.join(root, name)
         if not os.path.isfile(path) or os.path.islink(path):
@@ -483,7 +517,9 @@ def check_rocm_dependencies(root, os_name, rocm_dirs):
                     continue
                 deps = [d for d in binfmt.pe_imports(path)
                         if d.lower().startswith(ROCM_DLL_PREFIXES)]
-        except (ValueError, OSError, struct.error):
+        except (ValueError, OSError, struct.error) as exc:
+            # T0.5 fails on the same file; record it here too.
+            unreadable[name] = str(exc)
             continue
         required.update(deps)
         missing = [d for d in deps if d.lower() not in available]
@@ -495,6 +531,7 @@ def check_rocm_dependencies(root, os_name, rocm_dirs):
         "files_available": len(available),
         "rocm_libraries_required": sorted(required),
         "unresolved": unresolved,
+        "unreadable": unreadable,
     }
     if not required:
         return (report.STATUS_WARN,
@@ -504,10 +541,48 @@ def check_rocm_dependencies(root, os_name, rocm_dirs):
         flat = sorted({d for deps in unresolved.values() for d in deps})
         return (report.STATUS_FAIL,
                 f"the installed ROCm does not provide {', '.join(flat)}, which "
-                f"{len(unresolved)} binary/binaries in this archive need. On "
-                "Linux llama-server will refuse to start; on Windows the GPU "
-                "backend fails to load and llama.cpp quietly runs on the CPU "
-                "instead.", details)
+                f"{len(unresolved)} binary/binaries in this archive need. The "
+                "HIP backend fails to load and llama-server quietly runs on the "
+                "CPU instead.", details)
+    return (report.STATUS_PASS, None, details)
+
+
+def check_bundled_runtime(root, os_name, rocm_dirs):
+    """Confirm the HIP runtime shipped in the archive matches its ROCm version.
+
+    The Windows zip carries amdhip64_7.dll, amd_comgr.dll and rocm_kpack.dll,
+    and Windows loads those ahead of anything on PATH. A copy from another ROCm
+    version would pair a mismatched HIP runtime with the user's hipBLAS -- the
+    kind of mix that made hipGetDeviceCount() return 0 in Lemonade #3718 and
+    sent every request to the CPU. Each bundled file must be byte-identical to
+    the same file in that ROCm version's user install. Linux bundles no ROCm,
+    so there is nothing to compare.
+    """
+    bundled = sorted(set(BUNDLED_HIP_RUNTIME[os_name])
+                     | {n for n in listing(root)
+                        if _is_rocm(n, os_name) and os.path.isfile(os.path.join(root, n))})
+    if not bundled:
+        return (report.STATUS_SKIP, "this archive bundles no ROCm library", {})
+    if not rocm_dirs:
+        return (report.STATUS_SKIP, "no ROCm install supplied via --rocm-dirs", {})
+    available = _rocm_files(rocm_dirs)
+    files, problems = {}, []
+    for name in bundled:
+        path = os.path.join(root, name)
+        if not os.path.exists(path):
+            problems.append(f"{name} is not in the archive")
+            continue
+        reference = available.get(name.lower())
+        if not reference:
+            problems.append(f"{name} is not part of this ROCm version")
+            continue
+        files[name] = {"archive": sha256(path), "rocm": sha256(reference)}
+        if files[name]["archive"] != files[name]["rocm"]:
+            problems.append(f"{name} differs from this ROCm version's copy")
+    details = {"files": files, "problems": problems}
+    if problems:
+        return (report.STATUS_FAIL, f"bundled HIP runtime does not match the ROCm version "
+                f"the archive is for: {'; '.join(problems)}", details)
     return (report.STATUS_PASS, None, details)
 
 
@@ -545,6 +620,21 @@ def check_server_flags(root, os_name, run_binaries):
     return (report.STATUS_PASS, None, details)
 
 
+# Every check this script runs, in order. T0.11 comes from check_post_merge.py.
+TIER0_CHECKS = [
+    ("T0.1", "archive contents"),
+    ("T0.2", "HIP backend present"),
+    ("T0.3", "gfx target audit"),
+    ("T0.4", "CPU backend variants"),
+    ("T0.5", "runtime dependency survey"),
+    ("T0.6", "Linux version support"),
+    ("T0.7", "library search path"),
+    ("T0.8", "llama-server flag surface"),
+    ("T0.9", "ROCm dependency resolution"),
+    ("T0.10", "bundled HIP runtime matches ROCm"),
+]
+
+
 def main():
     parser = argparse.ArgumentParser(description="Tier 0 static archive verification")
     parser.add_argument("--meta", default=None,
@@ -567,7 +657,7 @@ def main():
     parser.add_argument("--rocm-dirs", default=os.environ.get("ROCM_RUNTIME_DIRS", ""),
                         help="directories of a user-style ROCm install, separated "
                              "by the platform path separator. Supplied by "
-                             "install_rocm.py; enables T0.12 when present.")
+                             "install_rocm.py; enables T0.9 and T0.10 when present.")
     parser.add_argument("--run-id", default=os.environ.get("GITHUB_RUN_ID"))
     parser.add_argument("--run-attempt", default=os.environ.get("GITHUB_RUN_ATTEMPT"))
     parser.add_argument("--output", default="tier0-report.json")
@@ -592,7 +682,7 @@ def main():
     if not os.path.exists(args.archive):
         raise SystemExit(f"::error::archive not found: {args.archive}")
 
-    rocm_dirs = [d for d in args.rocm_dirs.split(os.pathsep) if d]
+    rocm_dirs = [os.path.abspath(d) for d in args.rocm_dirs.split(os.pathsep) if d]
 
     meta = report.build_meta(
         artifact=os.path.basename(args.archive),
@@ -608,27 +698,33 @@ def main():
 
     workdir = tempfile.mkdtemp(prefix="tier0-")
     try:
-        root, _ = extract(args.archive, workdir)
-        print(f"Extracted {args.archive} -> {root} ({len(listing(root))} entries)")
-
-        tier.run("T0.1", "archive contents",
-                 lambda: check_contents(root, args.os_name))
-        tier.run("T0.2", "HIP backend present",
-                 lambda: check_hip_backend(root, args.os_name))
-        tier.run("T0.3", "gfx target audit",
-                 lambda: check_gfx_targets(root, args.os_name, args.gpu_targets))
-        tier.run("T0.4", "CPU backend variants",
-                 lambda: check_cpu_variants(root, args.os_name))
-        tier.run("T0.5", "runtime dependency survey",
-                 lambda: check_dependencies(root, args.os_name))
-        tier.run("T0.6", "Linux version support",
-                 lambda: check_linux_version_support(root, args.os_name))
-        tier.run("T0.7", "library search path",
-                 lambda: check_rpath(root, args.os_name))
-        tier.run("T0.8", "llama-server flag surface",
-                 lambda: check_server_flags(root, args.os_name, args.run_binaries))
-        tier.run("T0.12", "ROCm dependency resolution",
-                 lambda: check_rocm_dependencies(root, args.os_name, rocm_dirs))
+        try:
+            root, _ = extract(args.archive, workdir)
+        except Exception as exc:  # noqa: BLE001 - any failure here is the finding
+            # Still write a report, so the record says why instead of "no report".
+            tier.add("T0.1", "archive contents", report.STATUS_FAIL,
+                     error=f"the archive cannot be extracted: {exc}")
+            root = None
+        if root is None:
+            for test_id, name in TIER0_CHECKS[1:]:
+                tier.add(test_id, name, report.STATUS_SKIP,
+                         error="archive could not be extracted")
+        else:
+            print(f"Extracted {args.archive} -> {root} ({len(listing(root))} entries)")
+            checks = {
+                "T0.1": lambda: check_contents(root, args.os_name),
+                "T0.2": lambda: check_hip_backend(root, args.os_name),
+                "T0.3": lambda: check_gfx_targets(root, args.os_name, args.gpu_targets),
+                "T0.4": lambda: check_cpu_variants(root, args.os_name),
+                "T0.5": lambda: check_dependencies(root, args.os_name),
+                "T0.6": lambda: check_linux_version_support(root, args.os_name),
+                "T0.7": lambda: check_rpath(root, args.os_name),
+                "T0.8": lambda: check_server_flags(root, args.os_name, args.run_binaries),
+                "T0.9": lambda: check_rocm_dependencies(root, args.os_name, rocm_dirs),
+                "T0.10": lambda: check_bundled_runtime(root, args.os_name, rocm_dirs),
+            }
+            for test_id, name in TIER0_CHECKS:
+                tier.run(test_id, name, checks[test_id])
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
 
