@@ -16,14 +16,22 @@ has no report at all (usually because its build failed) also blocks its version:
 the version cannot ship without it, so its other archive must not be reported
 as publishable either.
 
-Within one archive:
-  - the static checks must be present and must pass.
-  - the GPU checks must pass IF they ran. An archive with no GPU report is
-    recorded as not hardware-validated rather than being failed -- each build
-    covers 20 or more gfx targets and only one of them has test hardware, so
-    the record states which is which instead of implying they are all equal.
-An archive that is not promoted always has overall "fail", even when the reason
-is a tier that never reported rather than a failed check.
+Within one archive, both tiers must have reported and neither may have failed:
+  - the static checks (Tier 0) must be present and must pass. The release
+    job's own final-archive check (T0.11) is filed under Tier 0 too, but on its
+    own it does not count as Tier 0 having reported: the Tier 0 job must have.
+  - the GPU checks (Tier 1) must be present and must pass. A missing Tier 1
+    blocks: an offline GPU runner withholds the ROCm version rather than
+    shipping it untested.
+  - with --require-final, the final-archive check (T0.11) must be present too,
+    so an archive whose bytes were never compared with the tested ones cannot
+    ship.
+Each build covers 20 or more gfx targets and only one of them has test
+hardware; the record states which is which instead of implying they are all
+equal. An archive that is not promoted always has overall "fail", even when the
+reason is a tier that never reported rather than a failed check. An archive
+that passed its own checks stays promoted even when its counterpart withholds
+the ROCm version; its record says why in promotion.version_blocked_by.
 
 With --fail-on-no-promote the exit code is non-zero if any version failed. The
 release job uses that to drop only the affected ROCm versions, leaving every
@@ -33,7 +41,7 @@ Usage:
     python3 aggregate.py --fragments-dir ./fragments --tag bNNNNN \
         --records-dir ./qualification --output-summary summary.json \
         --operating-systems ubuntu,win --rocm-versions 7.14,10.0,10.1,10.2 \
-        --fail-on-no-promote
+        --require-final --fail-on-no-promote
 """
 
 import argparse
@@ -83,18 +91,35 @@ def published_name(tag, os_name, rocm_version):
     return None
 
 
-def decide(record):
+def tier_reported(record, tier):
+    """Whether a tier's own job reported on this archive.
+
+    The release job's final-archive check (T0.11) is filed under tier0 too, so a
+    tier0 bucket holding nothing else means the Tier 0 job itself never ran.
+    The gate, the job summary and the feed all use this one rule.
+    """
+    bucket = record.get("tiers", {}).get(tier)
+    if not bucket:
+        return False
+    if tier == "tier0":
+        return bool({t.get("id") for t in bucket.get("tests", [])} - {"T0.11"})
+    return True
+
+
+def decide(record, require_final=False):
     """Return (publishable, reasons) for one archive's merged record."""
     reasons = []
     tiers = record.get("tiers", {})
+    tier0_ids = {t.get("id") for t in tiers.get("tier0", {}).get("tests", [])}
 
-    if "tier0" not in tiers:
-        reasons.append("tier0 missing")
-    elif tiers["tier0"]["status"] == report.STATUS_FAIL:
-        reasons.append("tier0=fail")
+    for tier in ("tier0", "tier1"):
+        if not tier_reported(record, tier):
+            reasons.append(f"{tier} missing")
+        elif tiers[tier]["status"] == report.STATUS_FAIL:
+            reasons.append(f"{tier}=fail")
 
-    if "tier1" in tiers and tiers["tier1"]["status"] == report.STATUS_FAIL:
-        reasons.append("tier1=fail")
+    if require_final and "T0.11" not in tier0_ids:
+        reasons.append("T0.11 missing")
 
     return not reasons, reasons
 
@@ -134,8 +159,8 @@ def write_step_summary(records, promote_all, missing=()):
         build = record["build"]
         tiers = record.get("tiers", {})
         gfx = record["gfx"]
-        t0 = tiers.get("tier0", {}).get("status", "missing").upper()
-        t1 = tiers.get("tier1", {}).get("status", "not run").upper()
+        t0 = (tiers["tier0"]["status"] if tier_reported(record, "tier0") else "missing").upper()
+        t1 = (tiers["tier1"]["status"] if tier_reported(record, "tier1") else "missing").upper()
         hw = ", ".join(gfx["hardware_validated"]) or "none"
         lines.append(
             f"| `{build.get('artifact')}` | {t0} | {t1} | "
@@ -173,6 +198,8 @@ def main():
                         help="the operating systems every ROCm version is built for, e.g. ubuntu,win")
     parser.add_argument("--rocm-versions", default=None,
                         help="the ROCm versions this run builds, e.g. 7.14,10.0,10.1,10.2")
+    parser.add_argument("--require-final", action="store_true",
+                        help="block an archive the release job's final-archive check (T0.11) did not run on")
     parser.add_argument("--fail-on-no-promote", action="store_true")
     args = parser.parse_args()
 
@@ -198,11 +225,13 @@ def main():
 
     records = []
     for (os_name, rocm_version), group in sorted(grouped.items()):
+        # The attempt writing the record, which is also the attempt its feed row names.
         record = report.merge_fragments(group, extra_meta={
             "llamacpp_tag": args.tag,
             "artifact": published_name(args.tag, os_name, rocm_version),
+            "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
         })
-        promote, reasons = decide(record)
+        promote, reasons = decide(record, args.require_final)
         record["promoted"] = promote
         record["promotion"] = {"blocked_by": reasons}
         # A tier that never reported fails no test, so the test rollup alone could still say "pass".
@@ -210,26 +239,6 @@ def main():
             record["overall"] = report.STATUS_FAIL
         record["gfx"] = gfx_summary(record)
         records.append(record)
-
-        artifact = record["build"].get("artifact") or f"{os_name}-rocm-{rocm_version}"
-        if args.records_dir:
-            os.makedirs(args.records_dir, exist_ok=True)
-            stem = artifact
-            for suffix in (".tar.gz", ".zip", ".tgz"):
-                if stem.endswith(suffix):
-                    stem = stem[: -len(suffix)]
-                    break
-            out = os.path.join(args.records_dir, f"qualification-{stem}.json")
-            with open(out, "w", encoding="utf-8") as handle:
-                json.dump(record, handle, indent=2)
-                handle.write("\n")
-            print(f"Wrote {out}")
-
-        print(f"{artifact}: overall={record['overall']} promote={promote} "
-              f"blocked_by={reasons} "
-              f"gfx={len(record['gfx']['present_in_binary'])}/"
-              f"{len(record['gfx']['requested'])} "
-              f"hw_validated={record['gfx']['hardware_validated'] or 'none'}")
 
     # A ROCm version is publishable only when every archive carrying it passed.
     # Versions are independent, so one bad version never withholds the others.
@@ -244,6 +253,42 @@ def main():
     for os_name, rocm_version in missing:
         print(f"::error::No qualification report at all for {os_name} ROCm {rocm_version}.")
         blocked.add(rocm_version)
+
+    for record in records:
+        version = record["build"].get("rocm_version") or "?"
+        # Why the version as a whole was withheld, so the record of an archive
+        # that passed its own checks still says why it did not ship.
+        record["promotion"]["version_blocked_by"] = [
+            f"{other['build'].get('os')}: {reason}"
+            for other in by_version.get(version, []) if other is not record
+            for reason in other["promotion"]["blocked_by"]
+        ] + [f"{o}: no report" for o, v in missing if v == version]
+
+    for record in records:
+        os_name = record["build"].get("os")
+        rocm_version = record["build"].get("rocm_version")
+        promotion = record["promotion"]
+        artifact = record["build"].get("artifact") or f"{os_name}-rocm-{rocm_version}"
+        if args.records_dir:
+            os.makedirs(args.records_dir, exist_ok=True)
+            stem = artifact
+            for suffix in (".tar.gz", ".zip", ".tgz"):
+                if stem.endswith(suffix):
+                    stem = stem[: -len(suffix)]
+                    break
+            out = os.path.join(args.records_dir, f"qualification-{stem}.json")
+            with open(out, "w", encoding="utf-8") as handle:
+                json.dump(record, handle, indent=2)
+                handle.write("\n")
+            print(f"Wrote {out}")
+
+        print(f"{artifact}: overall={record['overall']} promote={record['promoted']} "
+              f"blocked_by={promotion['blocked_by']} "
+              f"version_blocked_by={promotion['version_blocked_by']} "
+              f"gfx={len(record['gfx']['present_in_binary'])}/"
+              f"{len(record['gfx']['requested'])} "
+              f"hw_validated={record['gfx']['hardware_validated'] or 'none'}")
+
     blocked = sorted(blocked)
     promote_all = bool(records) and not blocked
 
@@ -273,8 +318,8 @@ def main():
             handle.write(f"blocked_rocm_versions={' '.join(blocked)}\n")
 
     if blocked:
-        print(f"::error::ROCm {', '.join(blocked)} did not qualify and will be "
-              "dropped from this release. Other ROCm versions and every other "
+        print(f"::error::ROCm {', '.join(blocked)} did not qualify, so this run "
+              "does not upload them. Other ROCm versions and every other "
               "backend are unaffected.")
     if args.fail_on_no_promote and blocked:
         sys.exit(1)

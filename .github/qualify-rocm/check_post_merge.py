@@ -10,10 +10,6 @@ this question can be answered:
          build job produced and the qualify jobs tested: its SHA-256 must match
          the one the build job recorded.
 
-(T0.10, which checked the merge of the Windows CPU zip into the ROCm zips, is
-retired: the release job ships the ROCm zips exactly as built. Its id is not
-reused.)
-
 Every file is opened inside the check, so an archive that cannot be read is
 recorded as a FAIL instead of crashing the script and leaving no result.
 

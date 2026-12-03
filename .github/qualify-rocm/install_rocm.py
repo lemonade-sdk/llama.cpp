@@ -3,12 +3,14 @@
 Install a ROCm runtime into a throwaway virtual environment, matching the way
 an end user's machine gets one.
 
-The archives this repo publishes do not contain ROCm -- a user installs it
-separately and llama.cpp loads it at run time. So a qualification job that only
-unpacks the archive and runs it is testing nothing: on Linux llama-server never
-starts, and on Windows it is worse, because a GPU backend that fails to load is
-not treated as an error. llama.cpp logs it, skips the backend, and quietly runs
-on the CPU, so the test passes while the thing it was meant to verify is
+The archives this repo publishes do not contain ROCm's math libraries
+(hipBLAS, hipBLASLt, rocBLAS) -- a user installs them separately and llama.cpp
+loads them at run time. The Windows archives bundle only the HIP runtime; the
+Linux archives contain no ROCm at all. So a qualification job that only unpacks
+the archive and runs it is testing nothing. Worse, on either operating system
+the ROCm backend is a plug-in that fails to load without them, and that is not
+treated as an error: llama.cpp skips the backend, in Release builds without a
+log line, and quietly runs on the CPU, so the test passes while the thing it was meant to verify is
 completely broken.
 
 What gets installed:
@@ -114,8 +116,13 @@ def runtime_dirs(venv_dir):
     site = site_packages(venv_dir)
     dirs = []
     for pkg in sorted(glob.glob(os.path.join(site, "_rocm_sdk_*"))):
+        # rocm_sysdeps holds TheRock's own copies of system libraries (libelf,
+        # libdrm, libnuma, ...) that the Linux HIP runtime loads through its
+        # RUNPATH. Listing it here is what lets Tier 1's T1.6 recognise them as
+        # part of the user's ROCm install.
         for sub in ("bin", "lib", os.path.join("lib", "llvm", "bin"),
-                    os.path.join("lib", "llvm", "lib")):
+                    os.path.join("lib", "llvm", "lib"),
+                    os.path.join("lib", "rocm_sysdeps", "lib")):
             candidate = os.path.join(pkg, sub)
             if os.path.isdir(candidate) and candidate not in dirs:
                 dirs.append(candidate)
@@ -140,8 +147,10 @@ def main():
 
     # Resolved here rather than by the caller so the command line stays free of
     # shell variables, which are spelled differently in bash and PowerShell.
-    prefix = args.prefix or os.path.join(
-        os.environ.get("RUNNER_TEMP") or tempfile.gettempdir(), "rocm-qual")
+    # Absolute, because the directories end up on the library search path of a
+    # program started from a different working directory.
+    prefix = os.path.abspath(args.prefix or os.path.join(
+        os.environ.get("RUNNER_TEMP") or tempfile.gettempdir(), "rocm-qual"))
 
     major = args.version.split(".")[0]
     index = args.index_url or INDEX_BY_MAJOR.get(major)
@@ -172,6 +181,13 @@ def main():
             f"'rocm-sdk-device-{args.arch}' wheel for it -- "
             f"`pip index versions --index-url {index} rocm-sdk-device-{args.arch}` "
             f"lists what is actually available there.")
+
+    # pip only warns about an extra it does not know, so a missing device wheel
+    # would otherwise go unnoticed until llama-server finds no kernels for the GPU.
+    if run([python, "-m", "pip", "show", "--quiet", f"rocm-sdk-device-{args.arch}"],
+           env=env, capture_output=True).returncode != 0:
+        raise SystemExit(f"::error::'{spec}' did not install rocm-sdk-device-{args.arch}; "
+                         "the index may not carry a device wheel for that gfx target.")
 
     dirs = runtime_dirs(venv_dir)
     if not dirs:

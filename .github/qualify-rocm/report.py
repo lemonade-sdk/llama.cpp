@@ -3,13 +3,15 @@
 Shared reporting for the ROCm build-qualification suite.
 
 Every tier emits a JSON *fragment* with an identical schema; `aggregate.py`
-merges the fragments for one artifact into a single qualification record that
-is attached to the GitHub release.
+merges the fragments for one artifact into a single qualification record, which
+is attached to the GitHub release together with the archive when it ships,
+unless an earlier run already attached one of that name.
 
 The schema is deliberately flat and stable so a dashboard could consume it
 later without reshaping:
 
-  - Every test has a stable `id` ("T0.3", "T1.2") that never changes meaning.
+  - Every test has an `id` ("T0.3", "T1.2") whose meaning only changes together
+    with a SCHEMA_VERSION bump.
   - `status` is always one of the STATUS_* values below.
   - Numbers live under `details` as numbers, never strings.
   - `gating` says whether a FAIL blocks the ROCm family from the release.
@@ -26,7 +28,7 @@ import sys
 import time
 import traceback
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 STATUS_PASS = "pass"
 STATUS_FAIL = "fail"
@@ -148,6 +150,10 @@ class TierReport:
         return self.add(test_id, name, status, gating=gating,
                         duration_ms=duration_ms, error=error, details=details)
 
+    def status_of(self, test_id):
+        """Status of a recorded test, or None if it was not recorded."""
+        return next((t["status"] for t in self.tests if t["id"] == test_id), None)
+
     def counts(self):
         out = {STATUS_PASS: 0, STATUS_FAIL: 0, STATUS_WARN: 0, STATUS_SKIP: 0,
                "total": len(self.tests)}
@@ -176,7 +182,7 @@ class TierReport:
             "duration_ms": int((time.monotonic() - self._started) * 1000),
             "build": self.meta,
             "counts": self.counts(),
-            "tests": self.tests,
+            "tests": sorted(self.tests, key=lambda t: test_order(t["id"])),
         }
 
     def write(self, path):
@@ -190,7 +196,7 @@ class TierReport:
         """Human-readable summary to stdout (the CI log)."""
         rollup = self.rollup_status()
         print(f"\n=== {self.tier} ({TIER_NAMES[self.tier]}): {rollup.upper()} ===")
-        for test in self.tests:
+        for test in sorted(self.tests, key=lambda t: test_order(t["id"])):
             gate = "" if test["gating"] else " (non-gating)"
             line = f"  [{test['status'].upper()}] {test['id']} {test['name']}{gate}"
             if test["error"]:

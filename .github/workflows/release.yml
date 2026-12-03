@@ -26,7 +26,7 @@ concurrency:
 env:
   # The ROCm archives every run should produce: each version, for each operating system.
   # The qualification records and the feed use these to notice an archive that never got built.
-  # Keep in step with the ubuntu-24-rocm / windows-rocm matrices and the "Check release artifacts" step.
+  # Keep in step with the ubuntu-24-rocm / windows-rocm matrices.
   ROCM_VERSIONS: "7.14,10.0,10.1,10.2"
   ROCM_OPERATING_SYSTEMS: "ubuntu,win"
   BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
@@ -36,6 +36,10 @@ env:
   # Device code for all currently shipped CUDA sm_* variants, once per platform.
   CUDA_ALL_ARCHITECTURES: "75-real;80-real;86-real;89-real;90-real;100-real;120a-real;121a-real"
   CMAKE_ARGS: "-DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_TOOLS=ON -DLLAMA_BUILD_SERVER=ON -DGGML_RPC=ON"
+
+# Only release and publish-qualification need to write; they raise their own grants.
+permissions:
+  contents: read
 
 jobs:
   # Every build job below clones llama.cpp from upstream. Left to themselves
@@ -48,21 +52,66 @@ jobs:
     outputs:
       sha: ${{ steps.resolve.outputs.sha }}
       tag: ${{ steps.resolve.outputs.tag }}
+      skip: ${{ steps.published.outputs.complete == 'true' }}
+      # Every ROCm version is already in the release: build and qualify no ROCm archive.
+      rocm_skip: ${{ steps.published.outputs.rocm_complete == 'true' }}
+      # For the feed's already_published, also when the release job never reaches its upload.
+      preexisting_rocm: ${{ steps.published.outputs.rocm_archives }}
     steps:
       - name: Clone
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
           repository: 'ggml-org/llama.cpp'
+          path: upstream
+
+      - name: Checkout qualification suite
+        uses: actions/checkout@v6
+        with:
+          path: lemonade-ci
 
       - name: Resolve commit and tag
         id: resolve
         run: |
-          sha=$(git rev-parse HEAD)
-          tag="b$(git rev-list --count HEAD)"
+          sha=$(git -C upstream rev-parse HEAD)
+          tag="b$(git -C upstream rev-list --count HEAD)"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Pinning this run to upstream $sha ($tag)"
+
+      # The tag only changes when upstream changes, so a release run on an unchanged
+      # upstream would rebuild a release that already exists. Skip it when that release
+      # already holds every family, checksums.txt and its notes;
+      # rebuild to fill the gaps when it does not. A run that does not release (a PR, or a
+      # manual run without create_release) always builds.
+      # A fix in this repo alone keeps the tag, so it ships with the next upstream commit.
+      - name: Check whether this tag is already fully published
+        id: published
+        if: github.event_name == 'schedule' || github.event.inputs.create_release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: |
+          if gh release view "$TAG" -R "${{ github.repository }}" --json assets > assets.json &&
+             gh release view "$TAG" -R "${{ github.repository }}" --json body --jq '.body' > body.md; then
+            # For check-release's warning when checksums.txt does not match the archives: a missing
+            # checksums.txt is a gap, a stale or unreadable one is not.
+            if jq -e '.assets[] | select(.name == "checksums.txt" and .state == "uploaded")' assets.json > /dev/null; then
+              for i in 1 2 3; do
+                gh release download "$TAG" -R "${{ github.repository }}" -p checksums.txt -O checksums.txt --clobber && break
+                rm -f checksums.txt
+                if [ "$i" -lt 3 ]; then sleep $((10 * i)); fi
+              done
+              [ -f checksums.txt ] || echo "::warning::Could not download checksums.txt from $TAG."
+            fi
+            python3 lemonade-ci/.github/qualify-rocm/release_assets.py check-release \
+              --tag "$TAG" --cuda-sms "$CUDA_SMS" --rocm-versions "$ROCM_VERSIONS" --assets-json assets.json \
+              --checksums-file checksums.txt --body-file body.md
+          else
+            echo "No complete release $TAG yet; building it."
+            echo "complete=false" >> "$GITHUB_OUTPUT"
+            echo "rocm_complete=false" >> "$GITHUB_OUTPUT"
+          fi
 
   # CMake does not treat an unknown -D switch as an error, so when upstream
   # renames or removes a GGML_*/LLAMA_* option we pass, every build stays green
@@ -156,6 +205,7 @@ jobs:
 
   ubuntu-24-rocm:
     needs: resolve-upstream
+    if: needs.resolve-upstream.outputs.rocm_skip != 'true'
     runs-on: ubuntu-24.04
 
     strategy:
@@ -319,15 +369,18 @@ jobs:
         with:
           path: llama-bin-ubuntu-rocm-${{ env.ROCM_VERSION_SHORT }}-${{ matrix.build }}.tar.gz
           name: llama-bin-ubuntu-rocm-${{ env.ROCM_VERSION_SHORT }}-${{ matrix.build }}.tar.gz
+          retention-days: ${{ github.event_name == 'pull_request' && '7' || '' }}
 
       - name: Upload qualification metadata
         uses: actions/upload-artifact@v6
         with:
           path: qualify-meta-ubuntu-rocm-${{ env.ROCM_VERSION_SHORT }}.json
           name: qualify-meta-ubuntu-rocm-${{ env.ROCM_VERSION_SHORT }}
+          retention-days: ${{ github.event_name == 'pull_request' && '7' || '' }}
 
   ubuntu-22-cuda:
     needs: resolve-upstream
+    if: needs.resolve-upstream.outputs.skip != 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: ${{ matrix.sm == 'sm_all' && 300 || 120 }}
 
@@ -525,6 +578,7 @@ jobs:
 
   ubuntu-22-cuda-arm64:
     needs: resolve-upstream
+    if: needs.resolve-upstream.outputs.skip != 'true'
     runs-on: ubuntu-22.04-arm
     timeout-minutes: ${{ matrix.sm == 'sm_all' && 300 || 120 }}
 
@@ -723,6 +777,7 @@ jobs:
 
   ubuntu-openvino:
     needs: resolve-upstream
+    if: needs.resolve-upstream.outputs.skip != 'true'
 
     # Two Ubuntu baselines:
     # 24.04 is what upstream builds and validates the OpenVINO backend on,
@@ -915,6 +970,7 @@ jobs:
 
   windows-cpu:
     needs: resolve-upstream
+    if: needs.resolve-upstream.outputs.skip != 'true'
     runs-on: windows-2025
     timeout-minutes: 30
 
@@ -995,6 +1051,7 @@ jobs:
 
   windows-rocm:
     needs: resolve-upstream
+    if: needs.resolve-upstream.outputs.rocm_skip != 'true'
     runs-on: windows-2022
 
     strategy:
@@ -1157,6 +1214,21 @@ jobs:
           Write-Host "HIP backend artifact found:"
           $hipDll | Format-Table FullName, Length -AutoSize
 
+      # ggml loads ggml-hip.dll with a plain LoadLibraryW, which looks next to the exe before System32.
+      # Without these copies the GPU driver's System32\amdhip64_7.dll, of whatever version the driver
+      # shipped, is loaded instead of the one from the user's ROCm. hipBLAS, rocBLAS and the rest
+      # still come from the user's ROCm; T0.10 checks that these three match it.
+      - name: Bundle HIP runtime libraries
+        run: |
+          $ErrorActionPreference = "Stop"
+          $binPath = (rocm-sdk path --bin).Trim()
+          if (-not $binPath) { throw "rocm-sdk path --bin returned empty" }
+          foreach ($dll in @("amdhip64_7.dll", "amd_comgr.dll", "rocm_kpack.dll")) {
+            $f = Get-ChildItem -Path $binPath -Filter $dll -ErrorAction SilentlyContinue
+            if (-not $f) { throw "no match for $dll in $binPath" }
+            Copy-Item $f.FullName -Destination .\build\bin\ -Force
+          }
+
       - name: Determine tag name
         id: tag
         shell: bash
@@ -1195,18 +1267,21 @@ jobs:
         with:
           path: llama-bin-win-rocm-${{ env.ROCM_VERSION_SHORT }}-${{ matrix.build }}.zip
           name: llama-bin-win-rocm-${{ env.ROCM_VERSION_SHORT }}-${{ matrix.build }}.zip
+          retention-days: ${{ github.event_name == 'pull_request' && '7' || '' }}
 
       - name: Upload qualification metadata
         uses: actions/upload-artifact@v6
         with:
           path: qualify-meta-win-rocm-${{ env.ROCM_VERSION_SHORT }}.json
           name: qualify-meta-win-rocm-${{ env.ROCM_VERSION_SHORT }}
+          retention-days: ${{ github.event_name == 'pull_request' && '7' || '' }}
 
   windows-cuda:
     runs-on: windows-2022
     needs:
       - resolve-upstream
       - windows-cpu
+    if: needs.resolve-upstream.outputs.skip != 'true'
 
     strategy:
       fail-fast: false
@@ -1366,17 +1441,19 @@ jobs:
   #
   # Tier 0 is static and runs on free hosted runners, including on PRs.
   # Tier 1 runs real inference on the gfx1151 self-hosted boxes.
-  # Neither can block the CUDA/OpenVINO/CPU families: the release job drops
-  # only the ROCm family when qualification fails (see "Qualify ROCm release
-  # artifacts" there).
+  # Neither can withhold the CUDA/OpenVINO/CPU families: the release job drops
+  # only the failing ROCm versions (see "Qualify ROCm release artifacts" there).
+  # The release job does wait for both, so an offline GPU runner delays the
+  # whole release.
   # ---------------------------------------------------------------------------
 
   qualify-tier0:
     # !cancelled() rather than always(): if a ROCm build leg failed there is no
     # archive to audit, and the release job's existing per-family completeness
     # check is what reports that gap. This job vouches for whatever was built.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.resolve-upstream.result == 'success' && needs.resolve-upstream.outputs.rocm_skip != 'true' }}
     needs:
+      - resolve-upstream
       - ubuntu-24-rocm
       - windows-rocm
 
@@ -1417,11 +1494,12 @@ jobs:
           name: qualify-meta-${{ matrix.os }}-rocm-${{ matrix.rocm }}
           path: ./meta
 
-      # Installs the ROCm an end user would install, so T0.12 can confirm the
-      # archive's GPU libraries will actually be found at run time. This is NOT
-      # allowed to fail quietly: without it T0.12 has nothing to check against
-      # and reports itself skipped, which would let a genuinely broken archive
-      # through behind a green tick.
+      # Installs the ROCm an end user would install, so T0.9 can confirm the
+      # archive's GPU libraries will actually be found at run time and T0.10 that
+      # the bundled HIP runtime matches it. This is NOT allowed to fail quietly:
+      # without it T0.9 and T0.10 have nothing to check against and report
+      # themselves skipped, which would let a genuinely broken archive through
+      # behind a green tick.
       - name: Install a user-style ROCm runtime
         run: >-
           python .github/qualify-rocm/install_rocm.py
@@ -1446,17 +1524,20 @@ jobs:
           name: qualify-fragments-tier0-${{ matrix.os }}-${{ matrix.rocm }}
           path: fragments/*.json
           if-no-files-found: warn
+          retention-days: ${{ github.event_name == 'pull_request' && '7' || '' }}
 
   qualify-tier1:
     # Hardware validation on the Strix Halo (gfx1151) runners.
     # Only one of the 20+ gfx targets in a build has test hardware.
     # The qualification record states that explicitly rather than implying the rest were tested too.
-    # Runs on every trigger -- schedule, manual dispatch and pull request -- EXCEPT a pull request opened from a fork.
+    # Runs on every pull request except one opened from a fork, and on every run that builds ROCm
+    # (a release run whose release already holds every ROCm version builds and qualifies none).
     if: >-
-      ${{ !cancelled() &&
+      ${{ !cancelled() && needs.resolve-upstream.result == 'success' && needs.resolve-upstream.outputs.rocm_skip != 'true' &&
           (github.event_name != 'pull_request' ||
            github.event.pull_request.head.repo.full_name == github.repository) }}
     needs:
+      - resolve-upstream
       - ubuntu-24-rocm
       - windows-rocm
 
@@ -1467,28 +1548,28 @@ jobs:
         include:
           - os: ubuntu
             rocm: "7.14"
-            runner: [xsj-dispatch, strix-halo, Linux]
+            runner: [self-hosted, strix-halo, devlab-dispatch, Linux]
           - os: ubuntu
             rocm: "10.0"
-            runner: [xsj-dispatch, strix-halo, Linux]
+            runner: [self-hosted, strix-halo, devlab-dispatch, Linux]
           - os: ubuntu
             rocm: "10.1"
-            runner: [xsj-dispatch, strix-halo, Linux]
+            runner: [self-hosted, strix-halo, devlab-dispatch, Linux]
           - os: ubuntu
             rocm: "10.2"
-            runner: [xsj-dispatch, strix-halo, Linux]
+            runner: [self-hosted, strix-halo, devlab-dispatch, Linux]
           - os: win
             rocm: "7.14"
-            runner: [xsj-dispatch, strix-halo, Windows]
+            runner: [self-hosted, strix-halo, devlab-dispatch, Windows]
           - os: win
             rocm: "10.0"
-            runner: [xsj-dispatch, strix-halo, Windows]
+            runner: [self-hosted, strix-halo, devlab-dispatch, Windows]
           - os: win
             rocm: "10.1"
-            runner: [xsj-dispatch, strix-halo, Windows]
+            runner: [self-hosted, strix-halo, devlab-dispatch, Windows]
           - os: win
             rocm: "10.2"
-            runner: [xsj-dispatch, strix-halo, Windows]
+            runner: [self-hosted, strix-halo, devlab-dispatch, Windows]
 
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
@@ -1530,10 +1611,10 @@ jobs:
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as handle:
               handle.write(f"QUALIFY_PYTHON={interpreter}\n")
 
-      # The archives do not contain ROCm -- a user installs it separately. Without
-      # this step the Linux binary never starts, and the Windows one is worse: a
-      # GPU backend that fails to load is not treated as an error, so llama.cpp
-      # quietly runs on the CPU and the test passes while proving nothing.
+      # The archives do not contain ROCm's maths libraries (the Windows zip bundles
+      # only the HIP runtime) -- a user installs ROCm separately. Without this step a
+      # GPU backend that fails to load is not treated as an error on either OS, so
+      # llama-server quietly runs on the CPU.
       - name: Install a user-style ROCm runtime
         run: >-
           ${{ env.QUALIFY_PYTHON }} .github/qualify-rocm/install_rocm.py
@@ -1544,12 +1625,14 @@ jobs:
       # Unpacking the archive and fetching the test model happen inside the script.
       # A single-line `python ...` command parses the same way under every shell,
       # so the job no longer depends on which one a given machine happens to provide.
+      # The model is cached in the runner's tool cache and checked against its pinned SHA-256.
       - name: Run Tier 1 GPU inference
         run: >-
           ${{ env.QUALIFY_PYTHON }} .github/qualify-rocm/tier1_gpu.py
           --meta meta/qualify-meta-${{ matrix.os }}-rocm-${{ matrix.rocm }}.json
           --archive-dir ./artifact
           --gfx-target gfx1151
+          --model-cache "${{ runner.tool_cache }}"
           --logs-dir fragments
           --fail-on-error
           --output fragments/tier1-${{ matrix.os }}-rocm-${{ matrix.rocm }}.json
@@ -1563,41 +1646,54 @@ jobs:
             fragments/*.json
             fragments/*.log
           if-no-files-found: warn
+          retention-days: ${{ github.event_name == 'pull_request' && '7' || '' }}
 
       # A cancelled run can leave llama-server alive and holding GPU memory. The
       # script cleans up after itself on every normal exit; this is the backstop
-      # for the paths it never gets to. Harmless on a machine that is discarded
-      # after the job, and necessary on one that is not.
-      # continue-on-error because this is only a backstop: the script already
-      # stops the server itself on every path it reaches. If an earlier step
-      # failed badly enough that even the interpreter is missing, a red mark
-      # here adds noise on top of the real failure rather than information.
-      - name: Tear down
-        if: always()
+      # for the paths it never gets to. Only llama-server processes started from
+      # this job's temp folder are stopped, never another job's on a shared machine.
+      # continue-on-error because this is only a backstop: a red mark here adds
+      # noise on top of the real failure rather than information.
+      - name: Tear down (Windows)
+        if: always() && runner.os == 'Windows'
         continue-on-error: true
-        shell: python
+        shell: powershell
         run: |
-          import subprocess, sys
-          cmd = (["taskkill", "/F", "/IM", "llama-server.exe"]
-                 if sys.platform == "win32" else
-                 ["pkill", "-f", "llama-server"])
-          try:
-              subprocess.run(cmd, check=False, capture_output=True, timeout=60)
-          except (OSError, subprocess.SubprocessError) as exc:
-              print(f"cleanup skipped: {exc}")
+          Get-Process llama-server -ErrorAction SilentlyContinue |
+            Where-Object { $_.Path -and $_.Path.StartsWith($env:RUNNER_TEMP, [StringComparison]::OrdinalIgnoreCase) } |
+            Stop-Process -Force
+
+      - name: Tear down (Linux)
+        if: always() && runner.os == 'Linux'
+        continue-on-error: true
+        run: pkill -f "${RUNNER_TEMP}/tier1-[^ ]*/llama-server" || true
 
   release:
-    # always() overrides the default behavior of skipping this job when a
+    # !cancelled() overrides the default behavior of skipping this job when a
     # needed build job fails or is skipped (e.g. one CUDA sm_* matrix leg
     # fails, or windows-cuda gets skipped because windows-cpu failed). The
     # job must still run so the per-family checks below can decide what's
-    # actually complete and safe to publish.
-    if: ${{ always() && (github.event_name == 'schedule' || github.event.inputs.create_release == 'true') }}
+    # actually complete and safe to publish. A run cancelled before this job
+    # starts publishes nothing; a cancel during the upload leaves what was
+    # already uploaded, and the next scheduled run sees the gap and refills it.
+    if: >-
+      ${{ !cancelled() && needs.resolve-upstream.result == 'success' &&
+          needs.resolve-upstream.outputs.skip != 'true' &&
+          (github.event_name == 'schedule' || github.event.inputs.create_release == 'true') }}
 
     # Fine-grant permission
     # https://docs.github.com/en/actions/security-for-github-actions/security-guides/automatic-token-authentication#modifying-the-permissions-for-the-github_token
     permissions:
         contents: write # for creating release
+
+    # Two runs on the same tag (a manual release overlapping the scheduled one) would
+    # otherwise upload into one release at once and could pair one run's
+    # qualification record with the other run's archive. The second one waits. GitHub keeps
+    # only one waiting, so a third cancels the waiting one; publish-qualification still
+    # publishes that run's rows.
+    concurrency:
+      group: release-${{ needs.resolve-upstream.outputs.tag }}
+      cancel-in-progress: false
 
     runs-on: ubuntu-24.04
 
@@ -1613,10 +1709,16 @@ jobs:
       - qualify-tier0
       - qualify-tier1
 
-    # For publish-qualification: which ROCm archives the final-archive check (T0.11) ran on, and which this run uploaded.
+    # For publish-qualification: which ROCm archives the final-archive check (T0.11) ran on,
+    # which this run uploaded, and which an earlier run had already put in the release.
     outputs:
       post_merge_checked: ${{ steps.post_merge.outputs.archives }}
-      published_rocm: ${{ steps.published_rocm.outputs.archives }}
+      published_rocm: ${{ steps.upload_release.outputs.rocm }}
+      preexisting_rocm: ${{ steps.upload_release.outputs.preexisting_rocm }}
+
+    env:
+      # Every ROCm version is already in the release, so this run built no ROCm archive.
+      ROCM_SKIP: ${{ needs.resolve-upstream.outputs.rocm_skip }}
 
     steps:
       - name: Clone
@@ -1727,103 +1829,22 @@ jobs:
             echo "value=$(git log -1 --pretty=%s)" >> "$GITHUB_OUTPUT"
           fi
 
+      # Each backend family ships as a complete set or not at all, across every platform it
+      # covers; each ROCm version and each CUDA sm target is a family of its own, so a gap in
+      # one never withholds another. A gap drops that whole family from this run's upload, and the
+      # job still fails at the end if the release lacks it. The family rules live in release_assets.py.
       - name: Check release artifacts
         id: check_artifacts
         env:
           TAG: ${{ steps.tag.outputs.name }}
         run: |
-          declare -A missing_by_family=()
-
-          # Glob that matches every artifact belonging to a family, used to
-          # drop the whole family if any piece of it is missing. Must not
-          # overlap with any other family's files.
-          declare -A family_glob=(
-            # Each ROCm version is its own family. They are independent
-            # products: a consumer downloads exactly one of them, so a gap in
-            # 7.14 is no reason to withhold a perfectly good 10.0 build. What
-            # must stay consistent is the Windows+Linux pair WITHIN a version.
-            [rocm-7.14]="release/llama-${TAG}-bin-*rocm-7.14-*"
-            [rocm-10.0]="release/llama-${TAG}-bin-*rocm-10.0-*"
-            [rocm-10.1]="release/llama-${TAG}-bin-*rocm-10.1-*"
-            [rocm-10.2]="release/llama-${TAG}-bin-*rocm-10.2-*"
-            # The two Ubuntu baselines are separate families.
-            # They target different glibc versions, so a gap in one is no reason to withhold the other.
-            [openvino-22]="release/llama-${TAG}-bin-ubuntu-22-openvino-*"
-            [openvino-24]="release/llama-${TAG}-bin-ubuntu-24-openvino-*"
-            [cpu]="release/llama-${TAG}-bin-win-cpu-*"
-          )
-
-          check_glob() {
-            local family="$1" pattern="$2"
-            if ! ls $pattern >/dev/null 2>&1; then
-              echo "::error::[$family] Missing artifact: $pattern"
-              missing_by_family[$family]=$(( ${missing_by_family[$family]:-0} + 1 ))
-            fi
-          }
-
-          # Each backend family is checked independently, but must be
-          # published as a complete, internally-consistent set across every
-          # platform it covers — never a partial mix. A gap in one family drops
-          # that whole family from the release; other families are unaffected.
-          # Each CUDA sm target is its own family, like each ROCm version: it
-          # ships only when Ubuntu x64, Ubuntu arm64 and Windows all built it.
-          # Record which platform each dropped sm is missing on, so the release notes can name it.
-          cuda_missing=""
-          check_cuda() {
-            local sm="$1" platform="$2" file="$3"
-            [ -e "$file" ] || cuda_missing="${cuda_missing}${sm}=${platform};"
-            check_glob "cuda-${sm}" "$file"
-          }
-          for sm in ${CUDA_SMS//,/ }; do
-            family_glob[cuda-${sm}]="release/llama-${TAG}-*-cuda-${sm}-*"
-            check_cuda "$sm" "Linux x64" "release/llama-${TAG}-ubuntu-cuda-${sm}-x64.tar.xz"
-            check_cuda "$sm" "Linux arm64" "release/llama-${TAG}-ubuntu-cuda-${sm}-arm64.tar.xz"
-            check_cuda "$sm" "Windows x64" "release/llama-${TAG}-windows-cuda-${sm}-x64.7z"
-          done
-
-          # Enumerate every ROCm version explicitly, the way the CUDA sm loop
-          # above does. A bare `-rocm-*-` glob is satisfied by ANY single
-          # version, so a release missing one version entirely would still pass.
-          # That matters because a consumer asks for one exact ROCm version by
-          # name -- a missing version is a failed download on every machine
-          # that wanted it, not a graceful fallback to another one.
-          # Keep this list in step with the build matrices.
-          for rocm in 7.14 10.0 10.1 10.2; do
-            check_glob "rocm-${rocm}" "release/llama-${TAG}-bin-ubuntu-rocm-${rocm}-x64.tar.gz"
-            check_glob "rocm-${rocm}" "release/llama-${TAG}-bin-win-rocm-${rocm}-x64.zip"
-          done
-          check_glob openvino-22 "release/llama-${TAG}-bin-ubuntu-22-openvino-*-x64.tar.gz"
-          check_glob openvino-24 "release/llama-${TAG}-bin-ubuntu-24-openvino-*-x64.tar.gz"
-          check_glob cpu "release/llama-${TAG}-bin-win-cpu-x64.zip"
-
-          missing=0
-          summary=""
-          for family in "${!missing_by_family[@]}"; do
-            count=${missing_by_family[$family]}
-            echo "::warning::$family family is incomplete ($count artifact(s) missing) — dropping all $family artifacts from this release."
-            rm -fv ${family_glob[$family]} 2>/dev/null || true
-            missing=$((missing + count))
-            summary="${summary}${summary:+, }${family}: $count missing, family dropped"
-          done
-          echo "missing=$missing" >> "$GITHUB_OUTPUT"
-          echo "summary=$summary" >> "$GITHUB_OUTPUT"
-          echo "cuda_missing=$cuda_missing" >> "$GITHUB_OUTPUT"
-
-          files=$(find ./release -maxdepth 1 \( -name '*.zip' -o -name '*.tar.gz' -o -name '*.tar.xz' -o -name '*.7z' \) 2>/dev/null | wc -l)
-
-          # Never create or update a release with nothing to publish.
-          if [ "$files" -eq 0 ]; then
-            echo "::error::No release artifacts found in ./release — aborting before creating a release."
-            exit 1
-          fi
-
-          if [ "$missing" -gt 0 ]; then
-            echo "$missing artifact(s) missing ($summary) — continuing to publish the $files artifact(s) from complete families. The job will still fail below so the gap gets noticed."
-          else
-            echo "All expected artifacts present. Found $files artifact(s) ready to upload."
-          fi
+          versions="$ROCM_VERSIONS"
+          if [ "$ROCM_SKIP" = "true" ]; then versions=""; fi
+          python3 lemonade-ci/.github/qualify-rocm/release_assets.py check-dir \
+            --dir release --tag "$TAG" --cuda-sms "$CUDA_SMS" --rocm-versions "$versions"
 
       - name: Download qualification fragments
+        if: env.ROCM_SKIP != 'true'
         uses: actions/download-artifact@v7
         with:
           pattern: qualify-fragments-*
@@ -1831,6 +1852,7 @@ jobs:
           merge-multiple: true
 
       - name: Download qualification metadata
+        if: env.ROCM_SKIP != 'true'
         uses: actions/download-artifact@v7
         with:
           pattern: qualify-meta-*
@@ -1839,11 +1861,14 @@ jobs:
 
       - name: Final-archive checks
         id: post_merge
+        if: env.ROCM_SKIP != 'true'
         env:
           TAG: ${{ steps.tag.outputs.name }}
         run: |
           shopt -s nullglob
           mkdir -p fragments
+          # Only this attempt's final checks count, never ones downloaded from an earlier attempt.
+          rm -f fragments/tier0-postmerge-*.json
           checked=""
           for archive in release/llama-${TAG}-bin-ubuntu-rocm-*.tar.gz \
                          release/llama-${TAG}-bin-win-rocm-*.zip; do
@@ -1862,9 +1887,21 @@ jobs:
           done
           echo "archives=$checked" >> "$GITHUB_OUTPUT"
 
+      # So publish-qualification can still see T0.11 if this job stops before writing records.
+      - name: Upload final-archive reports
+        if: ${{ !cancelled() && env.ROCM_SKIP != 'true' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: qualify-fragments-final
+          path: fragments/tier0-postmerge-*.json
+          if-no-files-found: ignore
+
       # An archive with no report at all (its build failed) blocks its ROCm version too.
+      # --require-final: an archive T0.11 did not run on blocks its version as well.
       - name: Qualify ROCm release artifacts
         id: qualify
+        if: env.ROCM_SKIP != 'true'
         continue-on-error: true
         env:
           TAG: ${{ steps.tag.outputs.name }}
@@ -1877,12 +1914,13 @@ jobs:
             --output-summary ./qualification/qualification-summary.json \
             --operating-systems "$ROCM_OPERATING_SYSTEMS" \
             --rocm-versions "$ROCM_VERSIONS" \
+            --require-final \
             --fail-on-no-promote
 
       # Hand the records to publish-qualification, which adds them to the dashboard feed.
       # Uploaded straight after they are written so that a failure in any later step of this job cannot keep them out of the feed.
       - name: Upload qualification records
-        if: always()
+        if: ${{ always() && env.ROCM_SKIP != 'true' }}
         uses: actions/upload-artifact@v6
         with:
           name: qualification-records
@@ -1891,6 +1929,7 @@ jobs:
 
       - name: Drop unqualified ROCm versions
         id: rocm_gate
+        if: env.ROCM_SKIP != 'true'
         env:
           TAG: ${{ steps.tag.outputs.name }}
           PROMOTE: ${{ steps.qualify.outputs.promote_rocm }}
@@ -1916,157 +1955,37 @@ jobs:
           for version in $blocked; do
             count=$(ls release/llama-${TAG}-bin-*rocm-${version}-* 2>/dev/null | wc -l)
             [ "$count" -gt 0 ] || continue
-            echo "::warning::ROCm ${version} did not qualify — removing its \
-          ${count} artifact(s) from this release. Other ROCm versions and every \
-          other backend are unaffected. The attached qualification record lists \
-          the failing checks."
+            echo "::warning::ROCm ${version} did not qualify — not uploading its \
+          ${count} artifact(s). Other ROCm versions and every other backend are \
+          unaffected. The qualification-records artifact lists the failing checks."
             rm -fv release/llama-${TAG}-bin-*rocm-${version}-* || true
             dropped=$((dropped + count))
           done
           echo "dropped=$dropped" >> "$GITHUB_OUTPUT"
           echo "blocked=$blocked" >> "$GITHUB_OUTPUT"
 
-      # Lets a user prove the bytes they downloaded are the bytes we uploaded.
-      - name: Publish SHA-256 checksums
-        run: |
-          shopt -s nullglob
-          files=(release/*.zip release/*.tar.gz release/*.tar.xz release/*.7z)
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "No artifacts to checksum."
-            exit 0
-          fi
-          ( cd release && sha256sum $(for f in "${files[@]}"; do basename "$f"; done) \
-              > checksums.txt )
-          cat release/checksums.txt
-
       - name: Stage qualification records as release assets
+        if: env.ROCM_SKIP != 'true'
         run: |
           shopt -s nullglob
-          for record in qualification/*.json; do
+          for record in qualification/qualification-llama-*.json; do
             cp -v "$record" release/
           done
-
-      # The release notes link only the files this run is about to attach.
-      # A family dropped above (incomplete, or a ROCm version that did not qualify) gets no link, and is named under "Not in this release" instead.
-      # Written to a file because it is used twice: to create the release, and to rewrite the notes once the upload succeeded.
-      - name: Write release notes
-        uses: actions/github-script@v8
-        env:
-          TAG_NAME: ${{ steps.tag.outputs.name }}
-          RELEASE_SUMMARY: ${{ steps.release_summary.outputs.value }}
-          CUDA_MISSING: ${{ steps.check_artifacts.outputs.cuda_missing }}
-        with:
-          script: |
-            const fs = require('fs');
-            const tag = process.env.TAG_NAME;
-            const { owner, repo } = context.repo;
-            const files = fs.readdirSync('./release');
-            const attached = new Set(files);
-            const url = (file) => `https://github.com/${owner}/${repo}/releases/download/${tag}/${file}`;
-            const md = (label, file) => `[${label}](${url(file)})`;
-            const versions = process.env.ROCM_VERSIONS.split(',').map((v) => v.trim()).filter(Boolean);
-            const rocm = (os, v) => os === 'win'
-              ? `llama-${tag}-bin-win-rocm-${v}-x64.zip`
-              : `llama-${tag}-bin-ubuntu-rocm-${v}-x64.tar.gz`;
-            const cpu = `llama-${tag}-bin-win-cpu-x64.zip`;
-
-            // Lowest Ubuntu each Linux package starts on, set by the glibc and libstdc++ of the
-            // runner image its build job uses. Update these if a job moves to another image.
-            const ROCM_RUNS_ON = 'Ubuntu 24.04 or newer';
-            const CUDA_RUNS_ON = 'Ubuntu 22.04 or newer';
-            // Lowest driver branch for the CUDA 13.x runtime the CUDA builds bundle. Update it with the CUDA major version.
-            const CUDA_DRIVER = 'NVIDIA driver 580 or newer';
-            // Both OpenVINO builds start on 24.04. Each is labelled with the Ubuntu it is meant for,
-            // so a 24.04 user picks the build made against OpenVINO's own Ubuntu 24.04 runtime.
-            const OPENVINO_FOR = { '22': 'Ubuntu 22.04', '24': 'Ubuntu 24.04 or newer' };
-
-            // Every CUDA arch attached for one platform, with sm_all last.
-            const cudaLinks = (prefix, suffix) => files
-              .map((file) => file.match(new RegExp(`^llama-${tag}-${prefix}-cuda-sm_(\\d+|all)-${suffix}$`)))
-              .filter(Boolean)
-              .sort((a, b) => a[1] === 'all' ? 1 : b[1] === 'all' ? -1 : Number(a[1]) - Number(b[1]))
-              .map((m) => md(`sm_${m[1]}`, m[0]));
-            const openvino = files
-              .map((file) => file.match(new RegExp(`^llama-${tag}-bin-ubuntu-(\\d+)-openvino-(.+)-x64\\.tar\\.gz$`)))
-              .filter(Boolean)
-              .sort((a, b) => Number(a[1]) - Number(b[1]));
-
-            // Linux CUDA links sit inside a table cell, where a bare | would start a new column, so they are joined with an escaped one.
-            const linuxX64 = [
-              ...versions.filter((v) => attached.has(rocm('ubuntu', v)))
-                .map((v) => [`ROCm ${v}`, ROCM_RUNS_ON, md('download', rocm('ubuntu', v))]),
-              ...openvino.map((m) => [`OpenVINO ${m[2]}`, OPENVINO_FOR[m[1]] || `Ubuntu ${m[1]}.04 or newer`, md('download', m[0])]),
-              ...(() => {
-                const links = cudaLinks('ubuntu', 'x64\\.tar\\.xz');
-                return links.length ? [['CUDA', `${CUDA_RUNS_ON}, ${CUDA_DRIVER}`, links.join(' \\| ')]] : [];
-              })(),
-            ];
-            const linuxArm64 = (() => {
-              const links = cudaLinks('ubuntu', 'arm64\\.tar\\.xz');
-              return links.length ? [['CUDA', `${CUDA_RUNS_ON}, ${CUDA_DRIVER}`, links.join(' \\| ')]] : [];
-            })();
-            const table = (title, rows) => rows.length
-              ? [`**${title}**`, '', '| Package | Runs on | Download |', '|---|---|---|', ...rows.map((r) => `| ${r.join(' | ')} |`), '']
-              : [];
-
-            const windowsCuda = cudaLinks('windows', 'x64\\.7z');
-            const windowsRocm = versions.filter((v) => attached.has(rocm('win', v)))
-              .map((v) => md(v, rocm('win', v)));
-            const windows = [
-              ...(attached.has(cpu) ? [`- CPU: ${md('download', cpu)}`] : []),
-              ...(windowsRocm.length ? [`- ROCm: ${windowsRocm.join(' | ')}`] : []),
-              ...(windowsCuda.length ? [`- CUDA (${CUDA_DRIVER}): ${windowsCuda.join(' | ')}`] : []),
-            ];
-
-            // Anything the release normally carries but this run is not attaching.
-            // A ROCm version ships as a Windows + Linux pair or not at all, and a CUDA sm target ships on all three platforms or not at all.
-            const cudaMissingOn = {};
-            for (const entry of (process.env.CUDA_MISSING || '').split(';').filter(Boolean)) {
-              const [sm, platform] = entry.split('=');
-              (cudaMissingOn[sm] ||= []).push(platform);
-            }
-            const cudaDropped = (sm) => {
-              const on = cudaMissingOn[sm] || [];
-              return on.length && on.length < 3
-                ? `- CUDA ${sm}: did not build on ${on.join(' and ')}, so it is not released on any platform.`
-                : `- CUDA ${sm}: did not build on any platform.`;
-            };
-            const missing = [
-              ...versions
-                .filter((v) => !attached.has(rocm('ubuntu', v)) || !attached.has(rocm('win', v)))
-                .map((v) => `- ROCm ${v}: did not build, or did not pass the release checks. The attached \`qualification-*.json\` records list the failing checks.`),
-              ...process.env.CUDA_SMS.split(',').map((sm) => sm.trim()).filter(Boolean)
-                .filter((sm) => !files.some((file) => file.includes(`-cuda-${sm}-`)))
-                .map(cudaDropped),
-              ...Object.entries(OPENVINO_FOR)
-                .filter(([ubuntu]) => !openvino.some((m) => m[1] === ubuntu))
-                .map(([, label]) => `- OpenVINO for ${label}: did not build, or did not pass its package checks.`),
-              ...(attached.has(cpu) ? [] : ['- Windows CPU: did not build.']),
-            ];
-
-            const body = [
-              '<details open>', '', process.env.RELEASE_SUMMARY, '', '</details>', '',
-              ...table('Linux x64', linuxX64),
-              ...table('Linux arm64', linuxArm64),
-              ...(windows.length ? ['**Windows x64**', ...windows, ''] : []),
-              ...(missing.length ? ['**Not in this release**', ...missing] : []),
-            ].join('\n').trimEnd() + '\n';
-            fs.writeFileSync('release-notes.md', body);
-            core.info(body);
 
       # Get the release for this tag, creating it if it does not exist yet.
       # This is idempotent: if a previous run created the release but failed
       # partway through uploading (e.g. a transient GitHub outage), re-running
       # reuses the existing release so the upload step below can fill the gaps.
+      # The notes are written once the upload is done, from what the release really holds.
       - name: Create or get release
         id: release
         uses: actions/github-script@v8
         env:
           TAG_NAME: ${{ steps.tag.outputs.name }}
+          RELEASE_SUMMARY: ${{ steps.release_summary.outputs.value }}
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
-            const fs = require('fs');
             const tag = process.env.TAG_NAME;
             const { owner, repo } = context.repo;
 
@@ -2076,9 +1995,8 @@ jobs:
               core.info(`Reusing existing release ${tag} (id ${release.id})`);
             } catch (e) {
               if (e.status !== 404) throw e;
-              const body = fs.readFileSync('release-notes.md', 'utf8');
               try {
-                release = (await github.rest.repos.createRelease({ owner, repo, tag_name: tag, name: tag, body })).data;
+                release = (await github.rest.repos.createRelease({ owner, repo, tag_name: tag, name: tag, body: process.env.RELEASE_SUMMARY })).data;
                 core.info(`Created release ${tag} (id ${release.id})`);
               } catch (createError) {
                 if (createError.status !== 422) throw createError;
@@ -2094,6 +2012,9 @@ jobs:
             }
             core.setOutput('id', release.id);
 
+      # Add-only: Lemonade pins release assets by digest, so an asset already in the release is never
+      # replaced or deleted; only an upload that never completed is removed. A record goes up right
+      # before its archive and only with it, so a withheld archive gets no record (the feed has every record).
       - name: Upload release
         id: upload_release
         uses: actions/github-script@v8
@@ -2105,12 +2026,7 @@ jobs:
             const fs = require('fs');
             const { owner, repo } = context.repo;
             const release_id = Number(process.env.RELEASE_ID);
-
             const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-            // Retry transient failures (network errors, 5xx, rate limits) with
-            // exponential backoff so a momentary GitHub blip does not abort the
-            // whole upload and leave the release partially populated.
             async function withRetry(label, fn, attempts = 5) {
               for (let i = 1; ; i++) {
                 try {
@@ -2125,85 +2041,102 @@ jobs:
               }
             }
 
-            // checksums.txt and the qualification-*.json records ship alongside
-            // the archives: the first lets a user verify a download, the second
-            // records which gfx targets were present in the binary vs actually
-            // validated on hardware.
-            const files = fs.readdirSync('./release').filter((f) =>
-              f.endsWith('.zip') || f.endsWith('.tar.gz') || f.endsWith('.tar.xz') ||
-              f.endsWith('.7z') || f === 'checksums.txt' || f.endsWith('.json'));
-            const wanted = new Set(files);
-
-            // Reconcile existing release assets against what this run decided to
-            // publish: drop anything not fully uploaded (a broken partial upload)
-            // and anything not in the current file set. The latter case matters
-            // because the release is reused across runs against the same tag —
-            // if a family was complete and published in an earlier run but this
-            // run finds it incomplete and drops it locally, its assets from that
-            // earlier run would otherwise linger and make the family look
-            // complete even though this run couldn't reproduce it.
-            const existing = new Set();
-            for (const a of await github.paginate(github.rest.repos.listReleaseAssets, { owner, repo, release_id })) {
-              if (a.state === 'uploaded' && wanted.has(a.name)) {
-                existing.add(a.name);
-              } else {
-                const reason = a.state !== 'uploaded' ? `incomplete (${a.state})` : 'stale (not part of this run)';
-                core.warning(`deleting ${reason} asset ${a.name}`);
-                await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: a.id });
-              }
-            }
-
-            let uploaded = 0;
-            let skipped = 0;
-            for (const file of files) {
-              if (existing.has(file)) {
-                core.info(`skipping ${file} (already uploaded)`);
-                skipped++;
-                continue;
-              }
-              const data = fs.readFileSync(`./release/${file}`);
-              await withRetry(`upload ${file}`, () =>
-                github.rest.repos.uploadReleaseAsset({ owner, repo, release_id, name: file, data })
+            // Every archive type the release carries.
+            const EXTENSIONS = ['.zip', '.tar.gz', '.tar.xz', '.7z'];
+            const isArchive = (name) => EXTENSIONS.some((ext) => name.endsWith(ext));
+            const listAssets = () => withRetry('list assets', () =>
+              github.paginate(github.rest.repos.listReleaseAssets, { owner, repo, release_id }));
+            // A 422 means the name is taken: an upload that completed is accepted, an incomplete one is removed and retried.
+            async function upload(name, data) {
+              await withRetry(`upload ${name}`, () =>
+                github.rest.repos.uploadReleaseAsset({ owner, repo, release_id, name, data })
                   .catch(async (e) => {
                     if (e.status !== 422) throw e;
-                    const assets = await github.paginate(github.rest.repos.listReleaseAssets, { owner, repo, release_id });
-                    const asset = assets.find((a) => a.name === file);
+                    const asset = (await listAssets()).find((a) => a.name === name);
                     if (asset?.state === 'uploaded') {
-                      core.info(`accepting ${file} (already uploaded)`);
+                      core.info(`accepting ${name} (already uploaded)`);
                       return;
                     }
                     if (asset) {
-                      core.warning(`deleting conflicting asset ${file} (${asset.state})`);
+                      core.warning(`deleting incomplete asset ${name} (${asset.state})`);
                       await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: asset.id });
-                      throw new Error(`retrying upload for ${file} after deleting conflicting asset`);
+                      throw new Error(`retrying upload for ${name} after deleting the incomplete asset`);
                     }
                     throw e;
                   }));
-              core.info(`uploaded ${file}`);
-              uploaded++;
+              core.info(`uploaded ${name}`);
+            }
+            const isRocm = (name) => isArchive(name) && name.includes('-rocm-');
+            const isRecord = (name) => /^qualification-llama-.*\.json$/.test(name);
+            const stem = (name) => name.slice(0, -EXTENSIONS.find((ext) => name.endsWith(ext)).length);
+            const recordFor = (archive) => `qualification-${stem(archive)}.json`;
+
+            try {
+              const published = new Map();
+              for (const a of await listAssets()) {
+                if (a.state === 'uploaded') {
+                  published.set(a.name, a);
+                } else {
+                  core.warning(`deleting incomplete asset ${a.name} (${a.state})`);
+                  await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: a.id });
+                }
+              }
+              // The feed marks this run's rebuild of these as already published by an earlier run.
+              core.setOutput('preexisting_rocm', [...published.keys()].filter(isRocm).sort().join(' '));
+
+              const files = fs.readdirSync('./release').sort();
+              const archives = files.filter(isArchive);
+              const uploaded = [];
+              for (const file of archives) {
+                if (published.has(file)) {
+                  core.info(`keeping ${file} (already published)`);
+                  continue;
+                }
+                const record = recordFor(file);
+                if (published.has(record)) {
+                  core.warning(`keeping ${record}, which an earlier run attached; the feed has this run's record`);
+                } else if (files.includes(record)) {
+                  await upload(record, fs.readFileSync(`./release/${record}`));
+                }
+                await upload(file, fs.readFileSync(`./release/${file}`));
+                uploaded.push(file);
+                // Written after every upload, so a later failure still reports what did ship.
+                core.setOutput('rocm', uploaded.filter(isRocm).join(' '));
+              }
+              const shipped = new Set([...published.keys(), ...uploaded].filter(isArchive).map(recordFor));
+              for (const name of [...published.keys()].filter(isRecord)) {
+                if (!shipped.has(name)) core.warning(`keeping ${name}, which an earlier run attached without its archive`);
+              }
+              core.info(`Done: ${uploaded.length} archive(s) uploaded, ${archives.length - uploaded.length} already published.`);
+            } finally {
+              // The notes are written from this list, even after a failed upload.
+              try {
+                const names = (await listAssets()).filter((a) => a.state === 'uploaded').map((a) => a.name).sort();
+                fs.writeFileSync('release-assets.txt', names.join('\n') + '\n');
+              } catch (e) {
+                core.warning(`could not list the release's assets for the notes: ${e.message}`);
+              }
             }
 
-            core.info(`Done: ${uploaded} uploaded, ${skipped} already present, ${files.length} total.`);
-
-      # For the feed: the ROCm archives this run attached to the release.
-      - name: Record published ROCm archives
-        id: published_rocm
-        if: steps.upload_release.outcome == 'success'
+      # The release notes link only the files the release really holds, which on a reused
+      # release includes files an earlier run uploaded. A family it does not hold gets no
+      # link, and is named under "Not in this release" instead.
+      - name: Write release notes
+        id: notes
+        if: ${{ !cancelled() && hashFiles('release-assets.txt') != '' }}
         env:
           TAG: ${{ steps.tag.outputs.name }}
-        run: |
-          shopt -s nullglob
-          archives=""
-          for archive in release/llama-${TAG}-bin-ubuntu-rocm-*.tar.gz release/llama-${TAG}-bin-win-rocm-*.zip; do
-            archives="${archives:+$archives }$(basename "$archive")"
-          done
-          echo "archives=$archives" >> "$GITHUB_OUTPUT"
-          echo "Published ROCm archives: ${archives:-none}"
+          RELEASE_SUMMARY: ${{ steps.release_summary.outputs.value }}
+          CUDA_MISSING: ${{ steps.check_artifacts.outputs.cuda_missing }}
+        run: >-
+          python3 lemonade-ci/.github/qualify-rocm/release_notes.py
+          --tag "$TAG" --repo "${{ github.repository }}"
+          --assets-file release-assets.txt --rocm-versions "$ROCM_VERSIONS"
+          --cuda-sms "$CUDA_SMS" --cuda-missing "$CUDA_MISSING"
+          --summary="$RELEASE_SUMMARY" --output release-notes.md
 
-      # A release reused from an earlier run of the same tag still carries that run's notes.
-      # The upload above has just made its files match this run, so make the notes match too.
       - name: Update release notes
-        if: steps.upload_release.outcome == 'success'
+        if: ${{ !cancelled() && steps.notes.outcome == 'success' }}
         uses: actions/github-script@v8
         env:
           RELEASE_ID: ${{ steps.release.outputs.id }}
@@ -2212,27 +2145,152 @@ jobs:
           script: |
             const fs = require('fs');
             const { owner, repo } = context.repo;
-            await github.rest.repos.updateRelease({
-              owner, repo, release_id: Number(process.env.RELEASE_ID),
-              body: fs.readFileSync('release-notes.md', 'utf8'),
-            });
+            const body = fs.readFileSync('release-notes.md', 'utf8');
+            // Retried like the uploads: the next run only rewrites notes that are missing, not stale ones.
+            for (let i = 1; ; i++) {
+              try {
+                await github.rest.repos.updateRelease({ owner, repo, release_id: Number(process.env.RELEASE_ID), body });
+                break;
+              } catch (e) {
+                const transient = !e.status || e.status >= 500 || e.status === 429;
+                if (i >= 5 || !transient) throw e;
+                const delay = Math.min(30000, 1000 * 2 ** (i - 1));
+                core.warning(`updating the release notes failed (attempt ${i}/5): ${e.message}. Retrying in ${delay}ms`);
+                await new Promise((r) => setTimeout(r, delay));
+              }
+            }
+
+      # A family this run dropped can still be in the release from an earlier run, so the two
+      # checks below fail only for what the release really lacks.
+      - name: Check what the release holds
+        id: holds
+        if: ${{ !cancelled() && hashFiles('release-assets.txt') != '' }}
+        env:
+          TAG: ${{ steps.tag.outputs.name }}
+        run: >-
+          python3 lemonade-ci/.github/qualify-rocm/release_assets.py check-release
+          --tag "$TAG" --cuda-sms "$CUDA_SMS" --rocm-versions "$ROCM_VERSIONS"
+          --names-file release-assets.txt
+
+      # Uploaded once, when the release holds every family, and never replaced.
+      - name: Upload checksums.txt
+        if: ${{ !cancelled() && steps.holds.outputs.gaps == 'checksums' }}
+        uses: actions/github-script@v8
+        env:
+          RELEASE_ID: ${{ steps.release.outputs.id }}
+        with:
+          github-token: ${{secrets.GITHUB_TOKEN}}
+          script: |
+            const { owner, repo } = context.repo;
+            const release_id = Number(process.env.RELEASE_ID);
+            const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+            async function withRetry(label, fn, attempts = 5) {
+              for (let i = 1; ; i++) {
+                try {
+                  return await fn();
+                } catch (e) {
+                  const transient = !e.status || e.status >= 500 || e.status === 429;
+                  if (i >= attempts || !transient) throw e;
+                  const delay = Math.min(30000, 1000 * 2 ** (i - 1));
+                  core.warning(`${label} failed (attempt ${i}/${attempts}): ${e.message}. Retrying in ${delay}ms`);
+                  await sleep(delay);
+                }
+              }
+            }
+
+            // Every archive type the release carries.
+            const EXTENSIONS = ['.zip', '.tar.gz', '.tar.xz', '.7z'];
+            const isArchive = (name) => EXTENSIONS.some((ext) => name.endsWith(ext));
+            const listAssets = () => withRetry('list assets', () =>
+              github.paginate(github.rest.repos.listReleaseAssets, { owner, repo, release_id }));
+            // A 422 means the name is taken: an upload that completed is accepted, an incomplete one is removed and retried.
+            async function upload(name, data) {
+              await withRetry(`upload ${name}`, () =>
+                github.rest.repos.uploadReleaseAsset({ owner, repo, release_id, name, data })
+                  .catch(async (e) => {
+                    if (e.status !== 422) throw e;
+                    const asset = (await listAssets()).find((a) => a.name === name);
+                    if (asset?.state === 'uploaded') {
+                      core.info(`accepting ${name} (already uploaded)`);
+                      return;
+                    }
+                    if (asset) {
+                      core.warning(`deleting incomplete asset ${name} (${asset.state})`);
+                      await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: asset.id });
+                      throw new Error(`retrying upload for ${name} after deleting the incomplete asset`);
+                    }
+                    throw e;
+                  }));
+              core.info(`uploaded ${name}`);
+            }
+
+            // GitHub fills in an asset's digest shortly after its upload.
+            let assets = [];
+            for (let i = 1; i <= 5; i++) {
+              assets = (await listAssets()).filter((a) => a.state === 'uploaded');
+              if (assets.every((a) => !isArchive(a.name) || a.digest?.startsWith('sha256:'))) break;
+              await sleep(5000 * i);
+            }
+            if (assets.some((a) => a.name === 'checksums.txt')) {
+              core.info('checksums.txt is already in the release');
+              return;
+            }
+            const digests = new Map(assets.map((a) => [a.name, a.digest]));
+            // sha256sum's format, in the order earlier releases list the archives.
+            const sums = EXTENSIONS.flatMap((ext) => assets.map((a) => a.name).filter((n) => n.endsWith(ext)).sort())
+              .map((n) => {
+                if (!digests.get(n)?.startsWith('sha256:')) throw new Error(`no SHA-256 digest for ${n}`);
+                return `${digests.get(n).slice('sha256:'.length)}  ${n}`;
+              });
+            await upload('checksums.txt', Buffer.from(sums.join('\n') + '\n'));
 
       - name: Fail if any artifacts were missing
         if: steps.check_artifacts.outputs.missing != '0'
+        env:
+          DROPPED: ${{ steps.check_artifacts.outputs.dropped }}
+          SUMMARY: ${{ steps.check_artifacts.outputs.summary }}
+          GAPS: ${{ steps.holds.outputs.gaps }}
+          HOLDS: ${{ steps.holds.outcome }}
         run: |
-          echo "::error::${{ steps.check_artifacts.outputs.missing }} artifact(s) were missing (${{ steps.check_artifacts.outputs.summary }}) — the incomplete families were dropped from this release; other families were still published. See the 'Check release artifacts' step for the full per-file list."
-          exit 1
+          absent=""
+          for family in $DROPPED; do
+            if [ "$HOLDS" != "success" ] || [[ " $GAPS " == *" $family "* ]]; then
+              absent="${absent:+$absent }$family"
+            else
+              echo "::warning::This run's $family build was incomplete; the release keeps the $family archives an earlier run published."
+            fi
+          done
+          if [ -n "$absent" ]; then
+            echo "::error::Not in this release: $absent ($SUMMARY). Other families were still published. See the 'Check release artifacts' step for the full per-file list."
+            exit 1
+          fi
 
       - name: Fail if ROCm qualification did not pass
-        if: steps.rocm_gate.outputs.dropped != '0'
+        if: env.ROCM_SKIP != 'true' && steps.rocm_gate.outputs.dropped != '0'
+        env:
+          BLOCKED: ${{ steps.rocm_gate.outputs.blocked }}
+          GAPS: ${{ steps.holds.outputs.gaps }}
+          HOLDS: ${{ steps.holds.outcome }}
         run: |
-          echo "::error::ROCm ${{ steps.rocm_gate.outputs.blocked }} did not qualify — ${{ steps.rocm_gate.outputs.dropped }} artifact(s) were dropped from this release. Every other ROCm version and every other backend was published normally. The qualification-*.json records attached to the release list each failing check."
-          exit 1
+          absent=""
+          for version in $BLOCKED; do
+            if [ "$HOLDS" != "success" ] || [[ " $GAPS " == *" rocm-$version "* ]]; then
+              absent="${absent:+$absent }$version"
+            else
+              echo "::warning::ROCm $version did not qualify in this run; the release keeps the ROCm $version archives an earlier run published."
+            fi
+          done
+          if [ -n "$absent" ]; then
+            echo "::error::ROCm $absent did not qualify, so it is not in this release. Every other ROCm version and every other backend was published normally. The qualification-records artifact lists each failing check."
+            exit 1
+          fi
 
   # ---------------------------------------------------------------------------
   # Publish this run's ROCm qualification records to the qualification-data branch, where the dashboard polls them.
   # Every record is published irrespective of it passing or failing, and every ROCm archive the run should have built gets a row, including one whose build failed.
   # A feed that only held the runs that shipped would show nothing but successes.
+  # A release run that built no ROCm archive, because every ROCm version was already in the
+  # release, records only that it checked and found nothing new (index.json "last_check").
   # The format is described in .github/qualify-rocm/FEED.md.
   # ---------------------------------------------------------------------------
   publish-qualification:
@@ -2241,7 +2299,13 @@ jobs:
     # Skipped along with the release job on pull requests and on dispatches
     # without create_release so neither produces records.
     # Without resolve-upstream there is no build number and nothing was built.
-    if: ${{ always() && needs.resolve-upstream.result == 'success' && (needs.release.result == 'success' || needs.release.result == 'failure') }}
+    # A release job cancelled by a newer run on the same tag (see its concurrency) shipped
+    # nothing, but its rows are still published; a cancelled run publishes nothing.
+    if: >-
+      ${{ !cancelled() && needs.resolve-upstream.result == 'success' &&
+          (needs.resolve-upstream.outputs.rocm_skip == 'true' ||
+           needs.release.result == 'success' || needs.release.result == 'failure' ||
+           needs.release.result == 'cancelled') }}
 
     needs:
       - resolve-upstream
@@ -2261,13 +2325,16 @@ jobs:
 
       # Written by the release job when it got as far as qualifying the ROCm archives.
       - name: Download qualification records
+        if: needs.resolve-upstream.outputs.rocm_skip != 'true'
         continue-on-error: true
         uses: actions/download-artifact@v7
         with:
           name: qualification-records
           path: ./records
 
+      # Includes qualify-fragments-final, the release job's T0.11 reports.
       - name: Download qualification fragments
+        if: needs.resolve-upstream.outputs.rocm_skip != 'true'
         continue-on-error: true
         uses: actions/download-artifact@v7
         with:
@@ -2277,6 +2344,7 @@ jobs:
 
       # If the release job stopped before writing records, build them here from the Tier 0 and Tier 1 reports.
       - name: Collect qualification records
+        if: needs.resolve-upstream.outputs.rocm_skip != 'true'
         env:
           TAG: ${{ needs.resolve-upstream.outputs.tag }}
         run: |
@@ -2296,10 +2364,12 @@ jobs:
             --records-dir ./records \
             --output-summary ./records/qualification-summary.json \
             --operating-systems "$ROCM_OPERATING_SYSTEMS" \
-            --rocm-versions "$ROCM_VERSIONS"
+            --rocm-versions "$ROCM_VERSIONS" \
+            --require-final
 
       # build_result for every row, and the reason for an archive that has no record.
       - name: Read build job results
+        if: needs.resolve-upstream.outputs.rocm_skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -2323,7 +2393,9 @@ jobs:
           TAG: ${{ needs.resolve-upstream.outputs.tag }}
           UPSTREAM_SHA: ${{ needs.resolve-upstream.outputs.sha }}
           PUBLISHED_ROCM: ${{ needs.release.outputs.published_rocm }}
+          PREEXISTING_ROCM: ${{ needs.resolve-upstream.outputs.preexisting_rocm }} ${{ needs.release.outputs.preexisting_rocm }}
           POST_MERGE_CHECKED: ${{ needs.release.outputs.post_merge_checked }}
+          UNCHANGED: ${{ needs.resolve-upstream.outputs.rocm_skip }}
         run: |
           set -euo pipefail
           git config --global user.name "github-actions[bot]"
@@ -2349,16 +2421,22 @@ jobs:
               echo "Could not reach the repository (attempt $attempt); retrying"; sleep $((attempt * 3)); continue
             fi
 
-            python3 lemonade-ci/.github/qualify-rocm/publish_qualification.py \
-              --records-dir records \
-              --data-dir data/qualification \
-              --operating-systems "$ROCM_OPERATING_SYSTEMS" \
-              --rocm-versions "$ROCM_VERSIONS" \
-              --tag "$TAG" \
-              --upstream-sha "$UPSTREAM_SHA" \
-              --jobs-file jobs.jsonl \
-              --published-artifacts "$PUBLISHED_ROCM" \
-              --post-merge-checked "$POST_MERGE_CHECKED"
+            if [ "$UNCHANGED" = "true" ]; then
+              python3 lemonade-ci/.github/qualify-rocm/publish_qualification.py --mark-unchanged \
+                --data-dir data/qualification --tag "$TAG" --upstream-sha "$UPSTREAM_SHA"
+            else
+              python3 lemonade-ci/.github/qualify-rocm/publish_qualification.py \
+                --records-dir records \
+                --data-dir data/qualification \
+                --operating-systems "$ROCM_OPERATING_SYSTEMS" \
+                --rocm-versions "$ROCM_VERSIONS" \
+                --tag "$TAG" \
+                --upstream-sha "$UPSTREAM_SHA" \
+                --jobs-file jobs.jsonl \
+                --published-artifacts "$PUBLISHED_ROCM" \
+                --already-published "$PREEXISTING_ROCM" \
+                --post-merge-checked "$POST_MERGE_CHECKED"
+            fi
             # Keep the format description next to the data it describes.
             cp lemonade-ci/.github/qualify-rocm/FEED.md data/qualification/SCHEMA.md
 
@@ -2367,7 +2445,8 @@ jobs:
               echo "Nothing changed; the feed already holds this run."
               pushed=1; break
             fi
-            git -C data commit --quiet -m "qualification: run ${{ github.run_id }} (${TAG})"
+            if [ "$UNCHANGED" = "true" ]; then message="unchanged"; else message="run"; fi
+            git -C data commit --quiet -m "qualification: ${message} ${{ github.run_id }} (${TAG})"
             if git -C data push --quiet origin "$BRANCH"; then
               pushed=1; break
             fi
