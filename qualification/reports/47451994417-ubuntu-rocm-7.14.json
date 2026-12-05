@@ -1,0 +1,39 @@
+{
+  "schema_version": 2,
+  "kind": "qualification_placeholder",
+  "generated_at": "2026-12-05T01:00:24Z",
+  "build": {
+    "build_id": "llama-b13002-bin-ubuntu-rocm-7.14-x64.tar.gz@47451994417",
+    "artifact": "llama-b13002-bin-ubuntu-rocm-7.14-x64.tar.gz",
+    "os": "ubuntu",
+    "rocm_version": "7.14",
+    "llamacpp_tag": "b13002",
+    "upstream_sha": "e339c7d31d5c8eeba9d874277289071a4600c6f3",
+    "gfx_target": null,
+    "hardware_validated": false,
+    "run_id": "47451994417",
+    "run_attempt": "1"
+  },
+  "overall": "fail",
+  "promoted": false,
+  "counts": {
+    "pass": 0,
+    "fail": 0,
+    "warn": 0,
+    "skip": 0,
+    "total": 0
+  },
+  "tiers": {},
+  "promotion": {
+    "blocked_by": [
+      "build failed"
+    ]
+  },
+  "build_result": "fail",
+  "gfx": {
+    "requested": [],
+    "present_in_binary": [],
+    "missing_from_binary": [],
+    "hardware_validated": []
+  }
+}
