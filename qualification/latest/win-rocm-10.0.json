@@ -1,21 +1,21 @@
 {
   "schema_version": 2,
   "kind": "qualification_record",
-  "generated_at": "2026-12-07T12:41:41Z",
+  "generated_at": "2026-12-08T02:48:49Z",
   "build": {
-    "build_id": "llama-bin-win-rocm-10.0-x64.zip@47816247506",
-    "artifact": "llama-b13066-bin-win-rocm-10.0-x64.zip",
+    "build_id": "llama-bin-win-rocm-10.0-x64.zip@47950770138",
+    "artifact": "llama-b13085-bin-win-rocm-10.0-x64.zip",
     "os": "win",
     "rocm_version": "10.0",
-    "llamacpp_tag": "b13066",
-    "upstream_sha": "b3dceabe756c8720ebaf771e2c4dc3d0f80fb71e",
+    "llamacpp_tag": "b13085",
+    "upstream_sha": "aa16847d7c49c1094d076dc8e1cdd2413b485a98",
     "gfx_target": "gfx1151",
     "hardware_validated": true,
-    "run_id": "47816247506",
+    "run_id": "47950770138",
     "run_attempt": "1",
     "runner_env": {
       "platform": "Windows-11-10.0.26200-SP0",
-      "machine_name": "X2-LA03-S05-D03",
+      "machine_name": "X2-LA03-S02-D08",
       "python": "3.12.10",
       "foreign_rocm_env_removed": {
         "HIP_PATH": "C:\\ROCm\\10.1.0\\Lib\\site-packages\\_rocm_sdk_devel"
@@ -82,7 +82,7 @@
           "details": {
             "backend": "ggml-hip.dll",
             "exists": true,
-            "bytes": 1291454464
+            "bytes": 1291510784
           }
         },
         {
@@ -91,11 +91,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 15891,
+          "duration_ms": 16031,
           "error": null,
           "details": {
             "binary": "ggml-hip.dll",
-            "bytes_scanned": 1291454464,
+            "bytes_scanned": 1291510784,
             "bundle_magic_count": 144,
             "expected_count": 20,
             "present_count": 20,
@@ -204,7 +204,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 640,
+          "duration_ms": 343,
           "error": null,
           "details": {
             "binaries_scanned": 53,
@@ -258,7 +258,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 687,
+          "duration_ms": 375,
           "error": null,
           "details": {
             "rocm_dirs_searched": 5,
@@ -279,7 +279,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 312,
+          "duration_ms": 218,
           "error": null,
           "details": {
             "files": {
@@ -305,14 +305,14 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 4243,
+          "duration_ms": 3842,
           "error": null,
           "details": {
             "entries": 54,
             "missing": [],
-            "bytes": 310097777,
-            "sha256": "39ed63ec1805697395f9408f425f9d2265c3b3a298269f02154ccbb9e328c2c3",
-            "expected_sha256": "39ed63ec1805697395f9408f425f9d2265c3b3a298269f02154ccbb9e328c2c3"
+            "bytes": 310095978,
+            "sha256": "cc123253a86d5b96d6ea610f6f21cfa8a3761d49b5bb42bde9298c7dd0169b8e",
+            "expected_sha256": "cc123253a86d5b96d6ea610f6f21cfa8a3761d49b5bb42bde9298c7dd0169b8e"
           }
         }
       ]
@@ -355,7 +355,7 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 15,
+          "duration_ms": 16,
           "error": null,
           "details": {
             "gpu_proof": [
@@ -385,14 +385,14 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 655,
+          "duration_ms": 750,
           "error": null,
           "details": {
             "finish_reason": "stop",
-            "chars": 656,
-            "reasoning_chars": 625,
+            "chars": 677,
+            "reasoning_chars": 646,
             "answer_chars": 31,
-            "sample": "Okay, the user is asking for the capital of France in a single short paragraph. Let me think. I know that France's capital is Paris. But how to phrase this concisely?\n\nFirst, I need to make sure I'm not missing any other information. The capital is indeed Paris. So the answer is straightforward. I should mention the city and its significance. Maybe start with \"The capital of France is Paris.\" Then",
+            "sample": "Okay, the user is asking for the capital of France in a single short paragraph. Let me think. I know that France's capital is Paris. But how to phrase this concisely?\n\nFirst, I need to make sure I'm not missing any other cities. Wait, no, the capital is Paris. So the answer is Paris. But how to present it in a paragraph? Maybe start with \"The capital of France is Paris.\" Then mention the city's si",
             "replacement_chars": 0
           }
         },
@@ -402,13 +402,13 @@
           "tier": "tier1",
           "status": "pass",
           "gating": false,
-          "duration_ms": 562,
+          "duration_ms": 608,
           "error": null,
           "details": {
             "prompt": "What is 2 + 2?",
             "identical": true,
-            "first": "Okay, so the user is asking, \"What is 2 + 2?\" Hmm, that's a simple math problem. Let me think. Well, addition is combining numbers, right? So 2 plus 2... Well, adding two 2s together. Let me visualize it. If I",
-            "second": "Okay, so the user is asking, \"What is 2 + 2?\" Hmm, that's a simple math problem. Let me think. Well, addition is combining numbers, right? So 2 plus 2... Well, adding two 2s together. Let me visualize it. If I"
+            "first": "Okay, so I need to figure out what 2 plus 2 is. Let me think. Well, addition is when you have two numbers and you add them together. So 2 plus 2... that should be 4, right? But wait, maybe I should break it down step by step",
+            "second": "Okay, so I need to figure out what 2 plus 2 is. Let me think. Well, addition is when you have two numbers and you add them together. So 2 plus 2... that should be 4, right? But wait, maybe I should break it down step by step"
           }
         },
         {
@@ -420,7 +420,7 @@
           "duration_ms": 0,
           "error": null,
           "details": {
-            "reasoning_chars": 625,
+            "reasoning_chars": 646,
             "answer_chars": 31,
             "finish_reason": "stop",
             "reasoning_sample": "Okay, the user is asking for the capital of France in a single short paragraph. Let me think. I know that France's capital is Paris. But how to phrase this concisely?\n\nFirst, I need to make sure I'm n",
@@ -436,7 +436,7 @@
           "duration_ms": 16,
           "error": null,
           "details": {
-            "archive_dir": "C:\\actions-runner-01\\_work\\_temp\\tier1-35f7ect2\\x",
+            "archive_dir": "C:\\actions-runner-01\\_work\\_temp\\tier1-igzr9l2t\\x",
             "bundled_in_archive": [
               "amd_comgr.dll",
               "amdhip64_7.dll",
@@ -449,9 +449,9 @@
               "C:\\actions-runner-01\\_work\\_temp\\rocm-qual\\rocm-10.0.0-gfx1151\\Lib\\site-packages\\_rocm_sdk_libraries\\bin\\origami.dll",
               "C:\\actions-runner-01\\_work\\_temp\\rocm-qual\\rocm-10.0.0-gfx1151\\Lib\\site-packages\\_rocm_sdk_libraries\\bin\\rocblas.dll",
               "C:\\actions-runner-01\\_work\\_temp\\rocm-qual\\rocm-10.0.0-gfx1151\\Lib\\site-packages\\_rocm_sdk_libraries\\bin\\rocsolver.dll",
-              "C:\\actions-runner-01\\_work\\_temp\\tier1-35f7ect2\\x\\amd_comgr.dll",
-              "C:\\actions-runner-01\\_work\\_temp\\tier1-35f7ect2\\x\\amdhip64_7.dll",
-              "C:\\actions-runner-01\\_work\\_temp\\tier1-35f7ect2\\x\\rocm_kpack.dll"
+              "C:\\actions-runner-01\\_work\\_temp\\tier1-igzr9l2t\\x\\amd_comgr.dll",
+              "C:\\actions-runner-01\\_work\\_temp\\tier1-igzr9l2t\\x\\amdhip64_7.dll",
+              "C:\\actions-runner-01\\_work\\_temp\\tier1-igzr9l2t\\x\\rocm_kpack.dll"
             ],
             "loaded_from_unexpected_place": []
           }

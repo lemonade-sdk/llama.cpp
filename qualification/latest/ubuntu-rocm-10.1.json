@@ -1,21 +1,21 @@
 {
   "schema_version": 2,
   "kind": "qualification_record",
-  "generated_at": "2026-12-07T12:41:41Z",
+  "generated_at": "2026-12-08T02:48:49Z",
   "build": {
-    "build_id": "llama-bin-ubuntu-rocm-10.1-x64.tar.gz@47816247506",
-    "artifact": "llama-b13066-bin-ubuntu-rocm-10.1-x64.tar.gz",
+    "build_id": "llama-bin-ubuntu-rocm-10.1-x64.tar.gz@47950770138",
+    "artifact": "llama-b13085-bin-ubuntu-rocm-10.1-x64.tar.gz",
     "os": "ubuntu",
     "rocm_version": "10.1",
-    "llamacpp_tag": "b13066",
-    "upstream_sha": "b3dceabe756c8720ebaf771e2c4dc3d0f80fb71e",
+    "llamacpp_tag": "b13085",
+    "upstream_sha": "aa16847d7c49c1094d076dc8e1cdd2413b485a98",
     "gfx_target": "gfx1151",
     "hardware_validated": true,
-    "run_id": "47816247506",
+    "run_id": "47950770138",
     "run_attempt": "1",
     "runner_env": {
       "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
-      "machine_name": "X2-LA03-S04-D07",
+      "machine_name": "X2-LA03-S02-D02",
       "python": "3.12.16",
       "foreign_rocm_env_removed": {},
       "kernel": "7.0.0-43-generic",
@@ -74,7 +74,7 @@
           "details": {
             "backend": "libggml-hip.so",
             "exists": true,
-            "bytes": 1877980400
+            "bytes": 1878029008
           }
         },
         {
@@ -83,11 +83,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 16950,
+          "duration_ms": 32022,
           "error": null,
           "details": {
             "binary": "libggml-hip.so",
-            "bytes_scanned": 1877980400,
+            "bytes_scanned": 1878029008,
             "bundle_magic_count": 144,
             "expected_count": 29,
             "present_count": 29,
@@ -223,7 +223,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 3,
+          "duration_ms": 6,
           "error": null,
           "details": {
             "binaries_scanned": 50,
@@ -241,7 +241,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 3,
+          "duration_ms": 6,
           "error": null,
           "details": {
             "glibc_required": "2.38",
@@ -308,7 +308,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 2,
+          "duration_ms": 4,
           "error": null,
           "details": {
             "leaked": {}
@@ -320,7 +320,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 13,
+          "duration_ms": 19,
           "error": null,
           "details": {
             "returncode": 0,
@@ -335,7 +335,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 3,
+          "duration_ms": 5,
           "error": null,
           "details": {
             "rocm_dirs_searched": 7,
@@ -365,14 +365,14 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 6754,
+          "duration_ms": 5959,
           "error": null,
           "details": {
             "entries": 51,
             "missing": [],
-            "bytes": 385751578,
-            "sha256": "4ee7f78794e30c70d7598f5baac516b33107aca3e939ed2bcaccd0e1afe93687",
-            "expected_sha256": "4ee7f78794e30c70d7598f5baac516b33107aca3e939ed2bcaccd0e1afe93687"
+            "bytes": 385846627,
+            "sha256": "6431f38f5e412ce6ade2643438439c222c0691a229df8226fef394877b5b3b54",
+            "expected_sha256": "6431f38f5e412ce6ade2643438439c222c0691a229df8226fef394877b5b3b54"
           }
         }
       ]
@@ -445,14 +445,14 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 617,
+          "duration_ms": 711,
           "error": null,
           "details": {
             "finish_reason": "stop",
-            "chars": 656,
-            "reasoning_chars": 625,
+            "chars": 677,
+            "reasoning_chars": 646,
             "answer_chars": 31,
-            "sample": "Okay, the user is asking for the capital of France in a single short paragraph. Let me think. I know that France's capital is Paris. But how to phrase this concisely?\n\nFirst, I need to make sure I'm not missing any other information. The capital is indeed Paris. So the answer is straightforward. I should mention the city and its significance. Maybe start with \"The capital of France is Paris.\" Then",
+            "sample": "Okay, the user is asking for the capital of France in a single short paragraph. Let me think. I know that France's capital is Paris. But how to phrase this concisely?\n\nFirst, I need to make sure I'm not missing any other cities. Wait, no, the capital is Paris. So the answer is Paris. But how to present it in a paragraph? Maybe start with \"The capital of France is Paris.\" Then mention the city's si",
             "replacement_chars": 0
           }
         },
@@ -462,13 +462,13 @@
           "tier": "tier1",
           "status": "pass",
           "gating": false,
-          "duration_ms": 494,
+          "duration_ms": 531,
           "error": null,
           "details": {
             "prompt": "What is 2 + 2?",
             "identical": true,
-            "first": "Okay, so the user is asking, \"What is 2 + 2?\" Hmm, that's a simple math problem. Let me think. Well, addition is combining numbers, right? So 2 plus 2... Well, adding two 2s together. Let me visualize it. If I",
-            "second": "Okay, so the user is asking, \"What is 2 + 2?\" Hmm, that's a simple math problem. Let me think. Well, addition is combining numbers, right? So 2 plus 2... Well, adding two 2s together. Let me visualize it. If I"
+            "first": "Okay, so I need to figure out what 2 plus 2 is. Let me think. Well, addition is when you have two numbers and you add them together. So 2 plus 2... that should be 4, right? But wait, maybe I should break it down step by step",
+            "second": "Okay, so I need to figure out what 2 plus 2 is. Let me think. Well, addition is when you have two numbers and you add them together. So 2 plus 2... that should be 4, right? But wait, maybe I should break it down step by step"
           }
         },
         {
@@ -480,7 +480,7 @@
           "duration_ms": 0,
           "error": null,
           "details": {
-            "reasoning_chars": 625,
+            "reasoning_chars": 646,
             "answer_chars": 31,
             "finish_reason": "stop",
             "reasoning_sample": "Okay, the user is asking for the capital of France in a single short paragraph. Let me think. I know that France's capital is Paris. But how to phrase this concisely?\n\nFirst, I need to make sure I'm n",
@@ -496,7 +496,7 @@
           "duration_ms": 6,
           "error": null,
           "details": {
-            "archive_dir": "/mnt/scratch/actions-runner-01/_work/_temp/tier1-wz9t34sp/x/llama-b13066",
+            "archive_dir": "/mnt/scratch/actions-runner-01/_work/_temp/tier1-40kzy_kh/x/llama-b13085",
             "bundled_in_archive": [],
             "modules_loaded": 48,
             "rocm_libraries_loaded": [
