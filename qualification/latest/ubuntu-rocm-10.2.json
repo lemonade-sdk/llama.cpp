@@ -1,21 +1,21 @@
 {
   "schema_version": 2,
   "kind": "qualification_record",
-  "generated_at": "2026-12-08T12:52:32Z",
+  "generated_at": "2026-12-09T05:20:14Z",
   "build": {
-    "build_id": "llama-bin-ubuntu-rocm-10.2-x64.tar.gz@48055825735",
-    "artifact": "llama-b13095-bin-ubuntu-rocm-10.2-x64.tar.gz",
+    "build_id": "llama-bin-ubuntu-rocm-10.2-x64.tar.gz@48193086800",
+    "artifact": "llama-b13115-bin-ubuntu-rocm-10.2-x64.tar.gz",
     "os": "ubuntu",
     "rocm_version": "10.2",
-    "llamacpp_tag": "b13095",
-    "upstream_sha": "de96f03cdc2114d6f00a2eae251e8ec800957907",
+    "llamacpp_tag": "b13115",
+    "upstream_sha": "98c7da3730c48714ded9bb79cc74da276cebf0a0",
     "gfx_target": "gfx1151",
     "hardware_validated": true,
-    "run_id": "48055825735",
+    "run_id": "48193086800",
     "run_attempt": "1",
     "runner_env": {
       "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
-      "machine_name": "X2-LA03-S01-D08",
+      "machine_name": "X2-LA03-S03-D07",
       "python": "3.12.16",
       "foreign_rocm_env_removed": {},
       "kernel": "7.0.0-43-generic",
@@ -74,7 +74,7 @@
           "details": {
             "backend": "libggml-hip.so",
             "exists": true,
-            "bytes": 1870847584
+            "bytes": 1881109880
           }
         },
         {
@@ -83,11 +83,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 24473,
+          "duration_ms": 24674,
           "error": null,
           "details": {
             "binary": "libggml-hip.so",
-            "bytes_scanned": 1870847584,
+            "bytes_scanned": 1881109880,
             "bundle_magic_count": 144,
             "expected_count": 29,
             "present_count": 29,
@@ -241,7 +241,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 5,
+          "duration_ms": 4,
           "error": null,
           "details": {
             "glibc_required": "2.38",
@@ -320,11 +320,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 16,
+          "duration_ms": 15,
           "error": null,
           "details": {
             "returncode": 0,
-            "help_bytes": 64006,
+            "help_bytes": 63686,
             "flags_checked": 12,
             "flags_missing": []
           }
@@ -365,14 +365,14 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 5800,
+          "duration_ms": 7204,
           "error": null,
           "details": {
             "entries": 51,
             "missing": [],
-            "bytes": 383973422,
-            "sha256": "d973f57c92689e66bd0f274a900745930be1a66fd76f1cc97f837fc85f0eb9a0",
-            "expected_sha256": "d973f57c92689e66bd0f274a900745930be1a66fd76f1cc97f837fc85f0eb9a0"
+            "bytes": 384126150,
+            "sha256": "719aa3f06024cdcb1b36e55a6c6f1dd73a6c6fe1a102d9cdb562eef666e4b5ae",
+            "expected_sha256": "719aa3f06024cdcb1b36e55a6c6f1dd73a6c6fe1a102d9cdb562eef666e4b5ae"
           }
         }
       ]
@@ -415,7 +415,7 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 2,
+          "duration_ms": 1,
           "error": null,
           "details": {
             "gpu_proof": [
@@ -445,14 +445,14 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 710,
+          "duration_ms": 607,
           "error": null,
           "details": {
             "finish_reason": "stop",
-            "chars": 677,
-            "reasoning_chars": 646,
+            "chars": 656,
+            "reasoning_chars": 625,
             "answer_chars": 31,
-            "sample": "Okay, the user is asking for the capital of France in a single short paragraph. Let me think. I know that France's capital is Paris. But how to phrase this concisely?\n\nFirst, I need to make sure I'm not missing any other cities. Wait, no, the capital is Paris. So the answer is Paris. But how to present it in a paragraph? Maybe start with \"The capital of France is Paris.\" Then mention the city's si",
+            "sample": "Okay, the user is asking for the capital of France in a single short paragraph. Let me think. I know that France's capital is Paris. But how to phrase this concisely?\n\nFirst, I need to make sure I'm not missing any other information. The capital is indeed Paris. So the answer is straightforward. I should mention the city and its significance. Maybe start with \"The capital of France is Paris.\" Then",
             "replacement_chars": 0
           }
         },
@@ -462,13 +462,13 @@
           "tier": "tier1",
           "status": "pass",
           "gating": false,
-          "duration_ms": 564,
+          "duration_ms": 492,
           "error": null,
           "details": {
             "prompt": "What is 2 + 2?",
             "identical": true,
-            "first": "Okay, so I need to figure out what 2 plus 2 is. Let me think. Well, addition is when you have two numbers and you add them together. So 2 plus 2... that should be 4, right? But wait, maybe I should break it down step by step",
-            "second": "Okay, so I need to figure out what 2 plus 2 is. Let me think. Well, addition is when you have two numbers and you add them together. So 2 plus 2... that should be 4, right? But wait, maybe I should break it down step by step"
+            "first": "Okay, so the user is asking, \"What is 2 + 2?\" Hmm, that's a simple math problem. Let me think. Well, addition is combining numbers, right? So 2 plus 2... Well, adding two 2s together. Let me visualize it. If I",
+            "second": "Okay, so the user is asking, \"What is 2 + 2?\" Hmm, that's a simple math problem. Let me think. Well, addition is combining numbers, right? So 2 plus 2... Well, adding two 2s together. Let me visualize it. If I"
           }
         },
         {
@@ -480,7 +480,7 @@
           "duration_ms": 0,
           "error": null,
           "details": {
-            "reasoning_chars": 646,
+            "reasoning_chars": 625,
             "answer_chars": 31,
             "finish_reason": "stop",
             "reasoning_sample": "Okay, the user is asking for the capital of France in a single short paragraph. Let me think. I know that France's capital is Paris. But how to phrase this concisely?\n\nFirst, I need to make sure I'm n",
@@ -496,7 +496,7 @@
           "duration_ms": 6,
           "error": null,
           "details": {
-            "archive_dir": "/mnt/scratch/actions-runner-01/_work/_temp/tier1-6przanv4/x/llama-b13095",
+            "archive_dir": "/mnt/scratch/actions-runner-01/_work/_temp/tier1-zok5iu5g/x/llama-b13115",
             "bundled_in_archive": [],
             "modules_loaded": 48,
             "rocm_libraries_loaded": [

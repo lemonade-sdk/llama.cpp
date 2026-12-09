@@ -1,17 +1,17 @@
 {
   "schema_version": 2,
   "kind": "qualification_record",
-  "generated_at": "2026-12-08T12:52:32Z",
+  "generated_at": "2026-12-09T05:20:14Z",
   "build": {
-    "build_id": "llama-bin-win-rocm-7.14-x64.zip@48055825735",
-    "artifact": "llama-b13095-bin-win-rocm-7.14-x64.zip",
+    "build_id": "llama-bin-win-rocm-7.14-x64.zip@48193086800",
+    "artifact": "llama-b13115-bin-win-rocm-7.14-x64.zip",
     "os": "win",
     "rocm_version": "7.14",
-    "llamacpp_tag": "b13095",
-    "upstream_sha": "de96f03cdc2114d6f00a2eae251e8ec800957907",
+    "llamacpp_tag": "b13115",
+    "upstream_sha": "98c7da3730c48714ded9bb79cc74da276cebf0a0",
     "gfx_target": "gfx1151",
     "hardware_validated": true,
-    "run_id": "48055825735",
+    "run_id": "48193086800",
     "run_attempt": "1",
     "runner_env": {
       "platform": "Windows-11-10.0.26200-SP0",
@@ -82,7 +82,7 @@
           "details": {
             "backend": "ggml-hip.dll",
             "exists": true,
-            "bytes": 1286310912
+            "bytes": 1293373440
           }
         },
         {
@@ -91,11 +91,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 15936,
+          "duration_ms": 21453,
           "error": null,
           "details": {
             "binary": "ggml-hip.dll",
-            "bytes_scanned": 1286310912,
+            "bytes_scanned": 1293373440,
             "bundle_magic_count": 144,
             "expected_count": 20,
             "present_count": 20,
@@ -204,7 +204,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 344,
+          "duration_ms": 407,
           "error": null,
           "details": {
             "binaries_scanned": 53,
@@ -242,11 +242,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 30,
+          "duration_ms": 62,
           "error": null,
           "details": {
             "returncode": 0,
-            "help_bytes": 64006,
+            "help_bytes": 63686,
             "flags_checked": 12,
             "flags_missing": []
           }
@@ -257,7 +257,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 360,
+          "duration_ms": 421,
           "error": null,
           "details": {
             "rocm_dirs_searched": 5,
@@ -277,7 +277,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 234,
+          "duration_ms": 280,
           "error": null,
           "details": {
             "files": {
@@ -303,14 +303,14 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 4275,
+          "duration_ms": 3509,
           "error": null,
           "details": {
             "entries": 54,
             "missing": [],
-            "bytes": 311775502,
-            "sha256": "b3255ef1d2493d4de8ba51ed56a01927e5345efbaa659800f3f3610bae2af988",
-            "expected_sha256": "b3255ef1d2493d4de8ba51ed56a01927e5345efbaa659800f3f3610bae2af988"
+            "bytes": 311941370,
+            "sha256": "30595d9636ade89e16b5bf8e1a32cc0e927d36f3432758c6149a2ffc100d85c4",
+            "expected_sha256": "30595d9636ade89e16b5bf8e1a32cc0e927d36f3432758c6149a2ffc100d85c4"
           }
         }
       ]
@@ -353,7 +353,7 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 15,
+          "duration_ms": 14,
           "error": null,
           "details": {
             "gpu_proof": [
@@ -383,14 +383,14 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 750,
+          "duration_ms": 625,
           "error": null,
           "details": {
             "finish_reason": "stop",
-            "chars": 677,
-            "reasoning_chars": 646,
+            "chars": 656,
+            "reasoning_chars": 625,
             "answer_chars": 31,
-            "sample": "Okay, the user is asking for the capital of France in a single short paragraph. Let me think. I know that France's capital is Paris. But how to phrase this concisely?\n\nFirst, I need to make sure I'm not missing any other cities. Wait, no, the capital is Paris. So the answer is Paris. But how to present it in a paragraph? Maybe start with \"The capital of France is Paris.\" Then mention the city's si",
+            "sample": "Okay, the user is asking for the capital of France in a single short paragraph. Let me think. I know that France's capital is Paris. But how to phrase this concisely?\n\nFirst, I need to make sure I'm not missing any other information. The capital is indeed Paris. So the answer is straightforward. I should mention the city and its significance. Maybe start with \"The capital of France is Paris.\" Then",
             "replacement_chars": 0
           }
         },
@@ -400,13 +400,13 @@
           "tier": "tier1",
           "status": "pass",
           "gating": false,
-          "duration_ms": 609,
+          "duration_ms": 547,
           "error": null,
           "details": {
             "prompt": "What is 2 + 2?",
             "identical": true,
-            "first": "Okay, so I need to figure out what 2 plus 2 is. Let me think. Well, addition is when you have two numbers and you add them together. So 2 plus 2... that should be 4, right? But wait, maybe I should break it down step by step",
-            "second": "Okay, so I need to figure out what 2 plus 2 is. Let me think. Well, addition is when you have two numbers and you add them together. So 2 plus 2... that should be 4, right? But wait, maybe I should break it down step by step"
+            "first": "Okay, so the user is asking, \"What is 2 + 2?\" Hmm, that's a simple math problem. Let me think. Well, addition is combining numbers, right? So 2 plus 2... Well, adding two 2s together. Let me visualize it. If I",
+            "second": "Okay, so the user is asking, \"What is 2 + 2?\" Hmm, that's a simple math problem. Let me think. Well, addition is combining numbers, right? So 2 plus 2... Well, adding two 2s together. Let me visualize it. If I"
           }
         },
         {
@@ -418,7 +418,7 @@
           "duration_ms": 0,
           "error": null,
           "details": {
-            "reasoning_chars": 646,
+            "reasoning_chars": 625,
             "answer_chars": 31,
             "finish_reason": "stop",
             "reasoning_sample": "Okay, the user is asking for the capital of France in a single short paragraph. Let me think. I know that France's capital is Paris. But how to phrase this concisely?\n\nFirst, I need to make sure I'm n",
@@ -431,24 +431,24 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 0,
+          "duration_ms": 15,
           "error": null,
           "details": {
-            "archive_dir": "C:\\actions-runner-01\\_work\\_temp\\tier1-7887_8df\\x",
+            "archive_dir": "C:\\actions-runner-01\\_work\\_temp\\tier1-k5bo49ux\\x",
             "bundled_in_archive": [
               "amd_comgr.dll",
               "amdhip64_7.dll",
               "rocm_kpack.dll"
             ],
-            "modules_loaded": 60,
+            "modules_loaded": 61,
             "rocm_libraries_loaded": [
               "C:\\actions-runner-01\\_work\\_temp\\rocm-qual\\rocm-7.14.0-gfx1151\\Lib\\site-packages\\_rocm_sdk_libraries\\bin\\hipblas.dll",
               "C:\\actions-runner-01\\_work\\_temp\\rocm-qual\\rocm-7.14.0-gfx1151\\Lib\\site-packages\\_rocm_sdk_libraries\\bin\\libhipblaslt.dll",
               "C:\\actions-runner-01\\_work\\_temp\\rocm-qual\\rocm-7.14.0-gfx1151\\Lib\\site-packages\\_rocm_sdk_libraries\\bin\\rocblas.dll",
               "C:\\actions-runner-01\\_work\\_temp\\rocm-qual\\rocm-7.14.0-gfx1151\\Lib\\site-packages\\_rocm_sdk_libraries\\bin\\rocsolver.dll",
-              "C:\\actions-runner-01\\_work\\_temp\\tier1-7887_8df\\x\\amd_comgr.dll",
-              "C:\\actions-runner-01\\_work\\_temp\\tier1-7887_8df\\x\\amdhip64_7.dll",
-              "C:\\actions-runner-01\\_work\\_temp\\tier1-7887_8df\\x\\rocm_kpack.dll"
+              "C:\\actions-runner-01\\_work\\_temp\\tier1-k5bo49ux\\x\\amd_comgr.dll",
+              "C:\\actions-runner-01\\_work\\_temp\\tier1-k5bo49ux\\x\\amdhip64_7.dll",
+              "C:\\actions-runner-01\\_work\\_temp\\tier1-k5bo49ux\\x\\rocm_kpack.dll"
             ],
             "loaded_from_unexpected_place": []
           }
