@@ -1,21 +1,21 @@
 {
   "schema_version": 2,
   "kind": "qualification_record",
-  "generated_at": "2026-12-11T03:26:38Z",
+  "generated_at": "2026-12-11T16:08:45Z",
   "build": {
-    "build_id": "llama-bin-ubuntu-rocm-10.2-x64.tar.gz@48678971377",
-    "artifact": "llama-b13185-bin-ubuntu-rocm-10.2-x64.tar.gz",
+    "build_id": "llama-bin-ubuntu-rocm-10.2-x64.tar.gz@48778910796",
+    "artifact": "llama-b13190-bin-ubuntu-rocm-10.2-x64.tar.gz",
     "os": "ubuntu",
     "rocm_version": "10.2",
-    "llamacpp_tag": "b13185",
-    "upstream_sha": "62e9a6c5690a52758c4c0e0ae2512b3f5ddb6d1c",
+    "llamacpp_tag": "b13190",
+    "upstream_sha": "e43fe3ba5c48839c749b328a44ea35cd85ce93df",
     "gfx_target": "gfx1151",
     "hardware_validated": true,
-    "run_id": "48678971377",
+    "run_id": "48778910796",
     "run_attempt": "1",
     "runner_env": {
       "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
-      "machine_name": "X2-LA03-S03-D02",
+      "machine_name": "X2-LA03-S02-D02",
       "python": "3.12.16",
       "foreign_rocm_env_removed": {},
       "kernel": "7.0.0-43-generic",
@@ -27,25 +27,25 @@
       }
     }
   },
-  "overall": "fail",
-  "promoted": false,
+  "overall": "pass",
+  "promoted": true,
   "counts": {
-    "pass": 16,
+    "pass": 17,
     "fail": 0,
     "warn": 0,
     "skip": 1,
-    "total": 17
+    "total": 18
   },
   "tiers": {
     "tier0": {
       "status": "pass",
       "tier_name": "Static artifact verification",
       "counts": {
-        "pass": 9,
+        "pass": 10,
         "fail": 0,
         "warn": 0,
         "skip": 1,
-        "total": 10
+        "total": 11
       },
       "tests": [
         {
@@ -83,7 +83,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 32284,
+          "duration_ms": 32159,
           "error": null,
           "details": {
             "binary": "libggml-hip.so",
@@ -320,7 +320,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 20,
+          "duration_ms": 21,
           "error": null,
           "details": {
             "returncode": 0,
@@ -358,6 +358,22 @@
           "duration_ms": 0,
           "error": "this archive bundles no ROCm library",
           "details": {}
+        },
+        {
+          "id": "T0.11",
+          "name": "final archive integrity",
+          "tier": "tier0",
+          "status": "pass",
+          "gating": true,
+          "duration_ms": 5559,
+          "error": null,
+          "details": {
+            "entries": 51,
+            "missing": [],
+            "bytes": 384985708,
+            "sha256": "e2592588a116388ba51dcf6cfd9c7de4a23bea17b7d334bfc22fdafc689d1254",
+            "expected_sha256": "e2592588a116388ba51dcf6cfd9c7de4a23bea17b7d334bfc22fdafc689d1254"
+          }
         }
       ]
     },
@@ -399,7 +415,7 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 2,
+          "duration_ms": 1,
           "error": null,
           "details": {
             "gpu_proof": [
@@ -429,7 +445,7 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 606,
+          "duration_ms": 626,
           "error": null,
           "details": {
             "finish_reason": "stop",
@@ -446,7 +462,7 @@
           "tier": "tier1",
           "status": "pass",
           "gating": false,
-          "duration_ms": 493,
+          "duration_ms": 535,
           "error": null,
           "details": {
             "prompt": "What is 2 + 2?",
@@ -480,7 +496,7 @@
           "duration_ms": 6,
           "error": null,
           "details": {
-            "archive_dir": "/mnt/scratch/actions-runner-01/_work/_temp/tier1-lrpbz58b/x/llama-b13185",
+            "archive_dir": "/mnt/scratch/actions-runner-01/_work/_temp/tier1-d5n_cvx2/x/llama-b13190",
             "bundled_in_archive": [],
             "modules_loaded": 48,
             "rocm_libraries_loaded": [
@@ -531,12 +547,8 @@
     }
   },
   "promotion": {
-    "blocked_by": [
-      "T0.11 missing"
-    ],
-    "version_blocked_by": [
-      "win: no report"
-    ]
+    "blocked_by": [],
+    "version_blocked_by": []
   },
   "gfx": {
     "requested": [
