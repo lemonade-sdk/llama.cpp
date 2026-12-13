@@ -1,17 +1,17 @@
 {
   "schema_version": 2,
   "kind": "qualification_placeholder",
-  "generated_at": "2026-12-12T13:07:31Z",
+  "generated_at": "2026-12-13T00:22:35Z",
   "build": {
-    "build_id": "llama-b13218-bin-win-rocm-7.14-x64.zip@48972041263",
-    "artifact": "llama-b13218-bin-win-rocm-7.14-x64.zip",
+    "build_id": "llama-b13233-bin-win-rocm-7.14-x64.zip@49044055620",
+    "artifact": "llama-b13233-bin-win-rocm-7.14-x64.zip",
     "os": "win",
     "rocm_version": "7.14",
-    "llamacpp_tag": "b13218",
-    "upstream_sha": "1ec88edd7240bf0ffad37260520cf949d449e8af",
+    "llamacpp_tag": "b13233",
+    "upstream_sha": "b344b48b1fd6c54eaaf976d1743f7f0459e5d196",
     "gfx_target": null,
     "hardware_validated": false,
-    "run_id": "48972041263",
+    "run_id": "49044055620",
     "run_attempt": "1"
   },
   "overall": "fail",
