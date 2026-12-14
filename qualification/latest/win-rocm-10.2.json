@@ -1,17 +1,17 @@
 {
   "schema_version": 2,
   "kind": "qualification_placeholder",
-  "generated_at": "2026-12-14T02:03:43Z",
+  "generated_at": "2026-12-14T18:26:34Z",
   "build": {
-    "build_id": "llama-b13258-bin-win-rocm-10.2-x64.zip@49183039867",
-    "artifact": "llama-b13258-bin-win-rocm-10.2-x64.zip",
+    "build_id": "llama-b13277-bin-win-rocm-10.2-x64.zip@49282135712",
+    "artifact": "llama-b13277-bin-win-rocm-10.2-x64.zip",
     "os": "win",
     "rocm_version": "10.2",
-    "llamacpp_tag": "b13258",
-    "upstream_sha": "0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9",
+    "llamacpp_tag": "b13277",
+    "upstream_sha": "e1d0e16f7e9c7cc7917258709e21989f0ecfd093",
     "gfx_target": null,
     "hardware_validated": false,
-    "run_id": "49183039867",
+    "run_id": "49282135712",
     "run_attempt": "1"
   },
   "overall": "fail",
@@ -26,10 +26,10 @@
   "tiers": {},
   "promotion": {
     "blocked_by": [
-      "build failed"
+      "build cancelled"
     ]
   },
-  "build_result": "fail",
+  "build_result": "cancelled",
   "gfx": {
     "requested": [],
     "present_in_binary": [],
