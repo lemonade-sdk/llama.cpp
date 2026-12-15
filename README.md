@@ -32,7 +32,7 @@ Every AMD GPU has a gfx target, for example:
 
 The builds include code for gfx1010–gfx1012, gfx1030–gfx1036, gfx1100–gfx1103, gfx1150–gfx1153, gfx1200 and gfx1201, and on Linux also gfx908, gfx90a, gfx942 and gfx950.
 
-They also include gfx1170 and gfx1171 (ROCm 10.1 and 10.2) and, on Linux, gfx900, gfx906 and gfx90c, but AMD's pip indexes have no runtime package (`device-<gfx>`) for those five, so step 3 does not work for them.
+They also include gfx1170 and gfx1171 (ROCm 10.1 and 10.2) and, on Linux, gfx900, gfx906 and gfx90c, but the stable indexes in step 3 have no device-code package (`device-<gfx>`) for those five, so step 3 does not work for them. AMD's nightly indexes have pre-release ones, which these builds are not tested with.
 
 ### 2. Download a build
 

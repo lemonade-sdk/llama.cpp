@@ -244,6 +244,8 @@ jobs:
         with:
           key: ubuntu-rocm-${{ matrix.ROCM_VERSION }}-${{ matrix.build }}
           evict-old-files: 1d
+          # Ubuntu's apt ccache (4.9) predates support for --offload-compress; TheRock requires 4.11+.
+          install: binary
           # A ROCm build compiles every TU for 27-29 gfx targets, so the object
           # set is several times larger than the action's 500MB default. At 500MB
           # ccache evicts (Cleanups) mid-build and never stays warm across runs,
@@ -301,8 +303,10 @@ jobs:
       - name: Build with native CMake HIP support
         id: cmake_build
         run: |
+          # --offload-compress zstd-compresses the GPU code. Uncompressed, libggml-hip.so is over 2 GiB and ld.lld fails with R_X86_64_PC32 out of range.
           cmake -B build -S . \
             -DCMAKE_HIP_COMPILER="$(hipconfig -l)/clang" \
+            -DCMAKE_HIP_FLAGS="--offload-compress" \
             -DCMAKE_BUILD_TYPE=Release \
             -DGGML_BACKEND_DL=ON \
             -DGGML_NATIVE=OFF \
@@ -1183,6 +1187,19 @@ jobs:
           cd build
           # CMAKE_ARGS keeps upstream's tests and examples out of the zip, as on every other build job (T0.1 warns if tests ship).
           # BoringSSL gives this job's llama-server HTTPS (-hf, --model-url), as windows-cpu has. The release job ships this zip unmerged, so these are the binaries users get.
+          # --offload-compress zstd-compresses the GPU code. Uncompressed, ggml-hip.dll reaches 2 GiB, which Windows refuses to load.
+          # On Windows ggml-hip compiles its .cu files as CXX, so CMAKE_HIP_FLAGS is ignored, and CMAKE_CXX_FLAGS would hit every target.
+          # This hook runs at the end of upstream's ggml project, once ggml-hip exists, and adds the flag to that target only.
+          $hook = (Join-Path $env:RUNNER_TEMP 'ggml-hip-compress.cmake') -replace '\\','/'
+          @'
+          function(_lemonade_ggml_hip_offload_compress)
+            if(NOT TARGET ggml-hip)
+              message(FATAL_ERROR "ggml-hip target not found; cannot add --offload-compress")
+            endif()
+            target_compile_options(ggml-hip PRIVATE --offload-compress)
+          endfunction()
+          cmake_language(DEFER CALL _lemonade_ggml_hip_offload_compress)
+          '@ | Set-Content -Encoding ascii $hook
           cmake .. `
             -G "Unix Makefiles" `
             -DCMAKE_PREFIX_PATH="${env:HIP_PATH}" `
@@ -1196,10 +1213,15 @@ jobs:
             -DCMAKE_CXX_COMPILER="${env:HIP_PATH}\lib\llvm\bin\clang++.exe" `
             -DCMAKE_C_FLAGS="-Wno-error=incompatible-pointer-types" `
             -DCMAKE_HIP_COMPILER="${env:HIP_PATH}\lib\llvm\bin\clang.exe" `
+            -DCMAKE_PROJECT_ggml_INCLUDE="$hook" `
             -DHIP_PATH="${env:HIP_PATH}" `
             -DLLAMA_BUILD_BORINGSSL=ON `
             -DAMDGPU_TARGETS="${{ matrix.gpu_targets }}" `
             ${{ env.CMAKE_ARGS }}
+          # The hook is silently skipped if upstream renames the ggml project.
+          if (-not (Select-String -Quiet -SimpleMatch -Pattern '--offload-compress' -Path ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/flags.make)) {
+            throw "--offload-compress is missing from ggml-hip's compile flags"
+          }
           cmake --build . --config Release --parallel ${env:NUMBER_OF_PROCESSORS}
 
       - name: Verify HIP backend was built
@@ -1505,6 +1527,13 @@ jobs:
           python .github/qualify-rocm/install_rocm.py
           --version ${{ matrix.rocm }}.0
           --arch gfx1151
+
+      # T0.3 reads zstd-compressed GPU code, and zstd is only in the standard library from 3.14.
+      # It comes after the ROCm install, which keeps building its venv on 3.12.
+      - name: Set up Python for Tier 0
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
 
       # --fail-on-error makes THIS leg go red as soon as a check fails, which is the only signal a pull request gets.
       # The release job and the aggregate that normally decides what ships does not run on PR's.
