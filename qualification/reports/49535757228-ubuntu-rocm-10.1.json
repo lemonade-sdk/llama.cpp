@@ -1,0 +1,39 @@
+{
+  "schema_version": 2,
+  "kind": "qualification_placeholder",
+  "generated_at": "2026-12-15T18:32:04Z",
+  "build": {
+    "build_id": "llama-b13344-bin-ubuntu-rocm-10.1-x64.tar.gz@49535757228",
+    "artifact": "llama-b13344-bin-ubuntu-rocm-10.1-x64.tar.gz",
+    "os": "ubuntu",
+    "rocm_version": "10.1",
+    "llamacpp_tag": "b13344",
+    "upstream_sha": "622b7215475570b353851d3792e893f6656daabe",
+    "gfx_target": null,
+    "hardware_validated": false,
+    "run_id": "49535757228",
+    "run_attempt": "1"
+  },
+  "overall": "fail",
+  "promoted": false,
+  "counts": {
+    "pass": 0,
+    "fail": 0,
+    "warn": 0,
+    "skip": 0,
+    "total": 0
+  },
+  "tiers": {},
+  "promotion": {
+    "blocked_by": [
+      "build failed"
+    ]
+  },
+  "build_result": "fail",
+  "gfx": {
+    "requested": [],
+    "present_in_binary": [],
+    "missing_from_binary": [],
+    "hardware_validated": []
+  }
+}
