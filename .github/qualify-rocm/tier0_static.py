@@ -132,8 +132,8 @@ SUPPORTED_GLIBC = (2, 39)
 SUPPORTED_DISTRO = "Ubuntu 24.04"
 
 # Flags Lemonade passes to llama-server.
-# Upstream renames flags routinely and this repo rebuilds upstream every 12 hours,
-# so a rename should fail here within hours rather than surfacing as a Lemonade bug.
+# Upstream renames flags routinely and this repo rebuilds upstream daily,
+# so a rename should fail here within a day rather than surfacing as a Lemonade bug.
 LEMONADE_SERVER_FLAGS = [
     "--model", "--ctx-size", "--device", "--port", "--jinja", "--metrics",
     "--mmproj", "--no-mmproj-offload", "--model-draft", "--embeddings",
