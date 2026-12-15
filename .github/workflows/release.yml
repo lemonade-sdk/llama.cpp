@@ -1,8 +1,9 @@
-name: Release
+name: Build and Release llama.cpp
 
 on:
   schedule:
-    - cron: '0 */12 * * *' # every 12 hours (2 times daily)
+    - cron: '0 2 * * *' # daily at 2 AM Pacific
+      timezone: 'America/Los_Angeles'
   workflow_dispatch: # allows manual triggering
     inputs:
       create_release:
