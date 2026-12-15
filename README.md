@@ -6,7 +6,7 @@ These are built for the purpose of [Lemonade](https://github.com/lemonade-sdk/le
 
 # Cadence
 
-The builds are triggered every 12 hours, or can optionally be triggered on demand as well. A release is published when upstream llama.cpp has new commits, or to fill in a build an earlier run could not publish. The release tag is upstream's build number (`b<count>`), so a change to this repository alone ships with the next upstream commit.
+The builds are triggered daily at 2 AM Pacific, or can optionally be triggered on demand as well. A release is published when upstream llama.cpp has new commits, or to fill in a build an earlier run could not publish. The release tag is upstream's build number (`b<count>`), so a change to this repository alone ships with the next upstream commit.
 
 Every ROCm build is checked before it is published — statically, and by running a model on an AMD Strix Halo (gfx1151) GPU on Windows and Linux. A ROCm version is published only when both its Windows and Linux builds pass both kinds of check. See [.github/qualify-rocm](.github/qualify-rocm/README.md).
 
