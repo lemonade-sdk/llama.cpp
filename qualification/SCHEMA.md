@@ -90,8 +90,8 @@ published the rows. A new run has a new `run_id` and adds new rows.
 
 ## Which runs appear
 
-Release runs of `.github/workflows/release.yml`: the scheduled runs (every 12
-hours), and manual runs with `create_release` ticked. Pass or
+Release runs of `.github/workflows/release.yml`: the scheduled run (daily at
+2 AM Pacific), and manual runs with `create_release` ticked. Pass or
 fail, every one of them is published. The records normally come from the
 `release` job; if it stopped before writing them, or a newer run on the same
 tag cancelled it while it waited, `publish-qualification` builds them from the
@@ -436,7 +436,7 @@ first publish of a new version starts a fresh `index.json`, `reports/` and
 `schema_version` is older than the feed's writes nothing and fails.
 
 `index.json` grows by eight rows per run that builds ROCm archives, about
-sixteen a day from the two scheduled runs, and by nothing on a run whose release already held every ROCm
+eight a day from the scheduled run, and by nothing on a run whose release already held every ROCm
 version. That is comfortable to poll for a long time, especially compressed. If
 it ever is not, older rows will move into per-month files under a new
 `schema_version`.
