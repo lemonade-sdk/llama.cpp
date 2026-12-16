@@ -17,7 +17,8 @@ Checks:
   T0.1  archive contents           -- every binary a user needs is present,
                                       and on Windows the bundled HIP runtime.
   T0.2  HIP backend present        -- ggml-hip exists on BOTH OSes and is
-                                      large enough to contain GPU code.
+                                      large enough to contain GPU code, and on
+                                      Windows small enough to load (< 2 GiB).
   T0.3  gfx target audit           -- the GPU backend really contains code for
                                       every gfx target the build asked for.
                                       See binfmt.py for how and why.
@@ -45,7 +46,7 @@ T0.11 is emitted separately by check_post_merge.py, which runs on the final
 archives in the release job.
 
 Usage:
-    python3 tier0_static.py --archive llama-bin-ubuntu-rocm-10.1-x64.tar.gz \
+    python3.14 tier0_static.py --archive llama-bin-ubuntu-rocm-10.1-x64.tar.gz \
         --os ubuntu --rocm-version 10.1 --gpu-targets "gfx900;gfx906;..." \
         --output tier0-ubuntu-10.1.json
 """
@@ -253,6 +254,13 @@ def check_hip_backend(root, os_name):
                 f"{name} is only {size / 1e6:.1f} MB; a multi-target HIP fat "
                 "binary is ~1 GB, so this contains little or no device code",
                 details)
+    if os_name == "win":
+        image = binfmt.pe_size_of_image(path)
+        details["size_of_image"] = image
+        if image >= 1 << 31:
+            return (report.STATUS_FAIL,
+                    f"{name} maps {image} bytes, at or over the 2 GiB Windows will "
+                    "load, so llama-server silently runs without the GPU", details)
     return (report.STATUS_PASS, None, details)
 
 
@@ -275,7 +283,8 @@ def check_gfx_targets(root, os_name, gpu_targets):
         return (report.STATUS_FAIL,
                 "found NO gfx code objects at all -- the audit method is broken, "
                 "not necessarily the build. Check the offload bundle entry format "
-                "against binfmt.BUNDLE_ENTRY_RE.", result)
+                f"against binfmt.BUNDLE_ENTRY_RE ({result['compressed_bundle_count']} "
+                "compressed bundles were read).", result)
 
     if result["missing"]:
         return (report.STATUS_FAIL,

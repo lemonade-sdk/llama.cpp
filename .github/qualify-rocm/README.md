@@ -88,7 +88,7 @@ been packaged.
 | ID | Check | Blocks release |
 |---|---|---|
 | T0.1 | the binaries a user needs are all present, and on Windows the bundled HIP runtime | yes |
-| T0.2 | the GPU backend exists on both operating systems and is big enough to hold GPU code | yes |
+| T0.2 | the GPU backend exists on both operating systems, is big enough to hold GPU code, and on Windows is under the 2 GiB Windows will load | yes |
 | T0.3 | the GPU backend really contains code for every gfx target the build asked for | yes |
 | T0.4 | the CPU backend variants are present | yes |
 | T0.5 | every library the archive needs is either inside it, part of the OS, or a ROCm library | yes |
@@ -154,6 +154,11 @@ find the block by name comes back empty on Windows. Searching the file's bytes
 does not care what the block is called, so one implementation covers both
 operating systems and needs no AMD tooling installed, which in turn means the
 check can run on an ordinary runner against the archive we actually ship.
+
+The builds compress their GPU code (`--offload-compress`), which hides those
+labels, so `binfmt.py` first decompresses each compressed group (marked `CCOB`)
+and reads the labels from its header. A group it cannot read fails the check.
+zstd decompression needs Python 3.14, so Tier 0 runs on 3.14.
 
 Two deliberate behaviours:
 
@@ -275,9 +280,10 @@ Everything here works against a downloaded release asset on a normal machine,
 which is the quickest way to check a CI result yourself.
 
 ```bash
-# Static checks on a downloaded release asset
-python3 .github/qualify-rocm/install_rocm.py --version 10.1.0 --arch gfx1151
-python3 .github/qualify-rocm/tier0_static.py \
+# Static checks on a downloaded release asset.
+# install_rocm.py needs Python 3.12 or 3.13 (as in CI); tier0_static.py needs 3.14 to read the compressed GPU code.
+python3.12 .github/qualify-rocm/install_rocm.py --version 10.1.0 --arch gfx1151
+python3.14 .github/qualify-rocm/tier0_static.py \
     --archive llama-bNNNNN-bin-ubuntu-rocm-10.1-x64.tar.gz \
     --os ubuntu --rocm-version 10.1 \
     --gpu-targets "gfx900;gfx906;...;gfx1201" --run-binaries \

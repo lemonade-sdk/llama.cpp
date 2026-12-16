@@ -27,12 +27,21 @@ with no error message anywhere. So the only way to know is to open the fat
 binary and count what is actually inside it.
 
 Everything here uses the Python standard library only, so it can run on any
-runner without installing a GPU toolchain.
+runner without installing a GPU toolchain. Reading zstd-compressed GPU code
+needs Python 3.14 or newer, the first version with zstd in the standard library.
 """
 
+import hashlib
+import mmap
 import os
 import re
 import struct
+import zlib
+
+try:
+    from compression import zstd
+except ImportError:
+    zstd = None
 
 # ---------------------------------------------------------------------------
 # Counting the gfx targets inside a fat binary
@@ -78,6 +87,97 @@ _OVERLAP = 256
 # its own ("ip-amdgcn-...") and the tag would be counted twice.
 _WORD_BYTES = frozenset(b"abcdefghijklmnopqrstuvwxyz0123456789_")
 
+# Builds made with clang's --offload-compress store each group of per-target
+# builds compressed, so the tags above are no longer readable text. Each
+# compressed group starts with this marker and a small header; the group has to
+# be decompressed before its tags can be counted. Layout (little-endian), from
+# llvm/lib/Object/OffloadBundle.cpp:
+#   "CCOB", version u16, method u16, then
+#   version 2: total size u32, uncompressed size u32, hash u64  (24-byte header)
+#   version 3: total size u64, uncompressed size u64, hash u64  (32-byte header)
+# "total size" includes the header. The hash is the low 64 bits of the MD5 of
+# the uncompressed group.
+CCOB_MAGIC = b"CCOB"
+_CCOB_HEADERS = {2: ("<IIQ", 24), 3: ("<QQQ", 32)}
+_CCOB_ZLIB, _CCOB_ZSTD = 0, 1
+_MAX_BUNDLE_BYTES = 1 << 31
+
+
+def _ccob_header(buf, pos, size):
+    """Parse the compressed-group header at `pos`.
+
+    Returns None when the four bytes only happen to spell "CCOB". A header that
+    looks real but cannot be read raises ValueError, so a group this code does
+    not understand fails the audit instead of silently dropping its targets.
+    """
+    if size - pos < 8:
+        return None
+    version, method = struct.unpack_from("<HH", buf, pos + 4)
+    if not 1 <= version <= 15 or method > 15:
+        return None
+    where = f"compressed offload bundle at offset 0x{pos:x}"
+    if version not in _CCOB_HEADERS:
+        raise ValueError(f"{where} uses format version {version}; only 2 and 3 can be read")
+    if method not in (_CCOB_ZLIB, _CCOB_ZSTD):
+        raise ValueError(f"{where} uses compression method {method}; only zlib (0) and zstd (1) can be read")
+    fmt, header = _CCOB_HEADERS[version]
+    if size - pos < header:
+        raise ValueError(f"{where} is cut off by the end of the file")
+    total, uncompressed, digest = struct.unpack_from(fmt, buf, pos + 8)
+    if not header < total <= size - pos:
+        raise ValueError(f"{where} records a total size of {total} bytes, which does not fit the file")
+    if not 0 < uncompressed <= _MAX_BUNDLE_BYTES:
+        raise ValueError(f"{where} records an uncompressed size of {uncompressed} bytes")
+    return {"where": where, "method": method, "header": header, "total": total,
+            "uncompressed": uncompressed, "digest": digest}
+
+
+def _ccob_decompress(buf, pos, info):
+    """Return the uncompressed group, checked against its recorded size and hash."""
+    payload = buf[pos + info["header"]: pos + info["total"]]
+    limit = info["uncompressed"] + 1
+    if info["method"] == _CCOB_ZSTD:
+        if zstd is None:
+            raise RuntimeError(f"{info['where']} is zstd-compressed, which needs Python 3.14 or newer")
+        # LLVM decompresses without a window limit; 31 is zstd's maximum.
+        dec = zstd.ZstdDecompressor(options={zstd.DecompressionParameter.window_log_max: 31})
+        data = dec.decompress(payload, max_length=limit)
+        complete = dec.eof and not dec.unused_data
+    else:
+        dec = zlib.decompressobj()
+        data = dec.decompress(payload, limit)
+        complete = dec.eof and not dec.unused_data and not dec.unconsumed_tail
+    if not complete or len(data) != info["uncompressed"]:
+        raise ValueError(f"{info['where']} did not decompress to the {info['uncompressed']} bytes its header records")
+    if int.from_bytes(hashlib.md5(data, usedforsecurity=False).digest()[:8], "little") != info["digest"]:
+        raise ValueError(f"{info['where']} failed its checksum after decompression")
+    return data
+
+
+def _bundle_entry_ids(data, where):
+    """Read the entry tags from an uncompressed group's header.
+
+    Layout: "__CLANG_OFFLOAD_BUNDLE__", entry count u64, then per entry
+    offset u64, size u64, tag length u64 and the tag.
+    """
+    if not data.startswith(BUNDLE_MAGIC) or len(data) < 32:
+        raise ValueError(f"{where} does not decompress to an offload bundle")
+    count, = struct.unpack_from("<Q", data, 24)
+    pos = 32
+    if count > (len(data) - pos) // 24:
+        raise ValueError(f"{where} claims {count} entries, more than it can hold")
+    ids = []
+    for _ in range(count):
+        if pos + 24 > len(data):
+            raise ValueError(f"{where} has an entry table that runs past its end")
+        offset, length, id_len = struct.unpack_from("<QQQ", data, pos)
+        pos += 24
+        if pos + id_len > len(data) or offset + length > len(data):
+            raise ValueError(f"{where} has an entry that runs past its end")
+        ids.append(bytes(data[pos:pos + id_len]))
+        pos += id_len
+    return ids
+
 
 def strip_target_id(entry_id):
     """Pull the gfx target name out of a tag.
@@ -96,7 +196,10 @@ def scan_offload_bundles(path):
     """Search a binary for per-target build tags.
 
     Returns (how many times each tag appears, how many build groups were found,
-    how many bytes were read).
+    how many bytes were read, how many of those groups were compressed).
+
+    Compressed groups are decompressed and their tags read from the group's own
+    header; everything between them is searched as plain bytes.
 
     This reads the file's raw bytes rather than asking a compiler tool to list
     the contents, for two reasons.
@@ -114,7 +217,7 @@ def scan_offload_bundles(path):
     """
     counts = {}
     magic = 0
-    total = 0
+    compressed = 0
 
     def tally(window, limit):
         """Count tags that begin before `limit`.
@@ -138,22 +241,44 @@ def scan_offload_bundles(path):
             magic += 1
             start = found + 1
 
-    tail = b""
-    with open(path, "rb") as handle:
-        while True:
-            buf = handle.read(_CHUNK)
-            if not buf:
-                tally(tail, len(tail))
-                break
-            total += len(buf)
-            window = tail + buf
+    def scan_raw(buf, begin, end):
+        tail = b""
+        pos = begin
+        while pos < end:
+            piece = buf[pos:min(pos + _CHUNK, end)]
+            pos += len(piece)
+            window = tail + piece
             safe = max(len(window) - _OVERLAP, 0)
             floor = max(len(window) - 2 * _OVERLAP, 0)
             while safe > floor and window[safe - 1] in _WORD_BYTES:
                 safe -= 1
             tally(window, safe)
             tail = window[safe:]
-    return counts, magic, total
+        tally(tail, len(tail))
+
+    size = os.path.getsize(path)
+    if size:
+        with open(path, "rb") as handle, \
+                mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ) as buf:
+            done = 0
+            pos = buf.find(CCOB_MAGIC)
+            while pos >= 0:
+                info = _ccob_header(buf, pos, size)
+                if info is None:
+                    pos = buf.find(CCOB_MAGIC, pos + 1)
+                    continue
+                data = _ccob_decompress(buf, pos, info)
+                for entry in _bundle_entry_ids(data, info["where"]):
+                    if BUNDLE_ENTRY_RE.fullmatch(entry):
+                        key = entry.decode("ascii", "replace")
+                        counts[key] = counts.get(key, 0) + 1
+                scan_raw(buf, done, pos)
+                magic += 1
+                compressed += 1
+                done = pos + info["total"]
+                pos = buf.find(CCOB_MAGIC, done)
+            scan_raw(buf, done, size)
+    return counts, magic, size, compressed
 
 
 def audit_gfx_targets(path, expected):
@@ -170,7 +295,7 @@ def audit_gfx_targets(path, expected):
     built into only part of the project, which a simple present/absent check
     would miss entirely.
     """
-    counts, magic, total = scan_offload_bundles(path)
+    counts, magic, total, compressed = scan_offload_bundles(path)
     per_target = {}
     for entry, n in counts.items():
         target = strip_target_id(entry)
@@ -185,6 +310,7 @@ def audit_gfx_targets(path, expected):
         "binary": os.path.basename(path),
         "bytes_scanned": total,
         "bundle_magic_count": magic,
+        "compressed_bundle_count": compressed,
         "expected_count": len(expected_set),
         "present_count": len(present),
         "expected": sorted(expected_set),
@@ -331,6 +457,20 @@ def is_pe(path):
             return handle.read(4) == b"PE\0\0"
     except (OSError, struct.error):
         return False
+
+
+def pe_size_of_image(path):
+    """How many bytes Windows maps when it loads this file (SizeOfImage).
+
+    Reads only the headers; the field sits at the same offset in PE32 and PE32+.
+    """
+    with open(path, "rb") as handle:
+        head = handle.read(4096)
+    pe_off, = struct.unpack_from("<I", head, 0x3C)
+    if head[pe_off:pe_off + 4] != b"PE\0\0":
+        raise ValueError(f"{path}: not a PE file")
+    size, = struct.unpack_from("<I", head, pe_off + 24 + 56)
+    return size
 
 
 def pe_imports(path):
