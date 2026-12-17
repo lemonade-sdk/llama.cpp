@@ -1,40 +1,27 @@
 {
   "schema_version": 2,
   "kind": "qualification_record",
-  "generated_at": "2026-12-16T16:21:47Z",
+  "generated_at": "2026-12-17T12:39:51Z",
   "build": {
-    "build_id": "llama-bin-ubuntu-rocm-10.0-x64.tar.gz@49771834215",
-    "artifact": "llama-b13367-bin-ubuntu-rocm-10.0-x64.tar.gz",
+    "build_id": "llama-bin-ubuntu-rocm-10.0-x64.tar.gz@50028266750",
+    "artifact": "llama-b13413-bin-ubuntu-rocm-10.0-x64.tar.gz",
     "os": "ubuntu",
     "rocm_version": "10.0",
-    "llamacpp_tag": "b13367",
-    "upstream_sha": "8c0ed8565e0e8de7f8128c17282018f57fddeeee",
-    "gfx_target": "gfx1151",
-    "hardware_validated": true,
-    "run_id": "49771834215",
-    "run_attempt": "1",
-    "runner_env": {
-      "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
-      "machine_name": "X2-LA03-S01-D01",
-      "python": "3.12.16",
-      "foreign_rocm_env_removed": {},
-      "kernel": "7.0.0-43-generic",
-      "amdgpu_module_version": null,
-      "kfd_present": true,
-      "system_rocm": {
-        "opt_rocm_present": true,
-        "opt_rocm_version": null
-      }
-    }
+    "llamacpp_tag": "b13413",
+    "upstream_sha": "b8d32bd4fb5af838843a6616776b9a44dc3ac0b3",
+    "gfx_target": null,
+    "hardware_validated": false,
+    "run_id": "50028266750",
+    "run_attempt": "1"
   },
-  "overall": "pass",
-  "promoted": true,
+  "overall": "fail",
+  "promoted": false,
   "counts": {
-    "pass": 17,
+    "pass": 10,
     "fail": 0,
     "warn": 0,
     "skip": 1,
-    "total": 18
+    "total": 11
   },
   "tiers": {
     "tier0": {
@@ -74,7 +61,7 @@
           "details": {
             "backend": "libggml-hip.so",
             "exists": true,
-            "bytes": 150989088
+            "bytes": 151197824
           }
         },
         {
@@ -83,11 +70,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 6724,
+          "duration_ms": 7112,
           "error": null,
           "details": {
             "binary": "libggml-hip.so",
-            "bytes_scanned": 150989088,
+            "bytes_scanned": 151197824,
             "bundle_magic_count": 160,
             "compressed_bundle_count": 160,
             "expected_count": 27,
@@ -266,14 +253,14 @@
               "libllama-batched-bench-impl.so": "2.4",
               "libllama-bench-impl.so": "2.38",
               "libllama-cli-impl.so": "2.38",
-              "libllama-common.so.1.1.1": "2.38",
+              "libllama-common.so.1.2.0": "2.38",
               "libllama-completion-impl.so": "2.32",
               "libllama-fit-params-impl.so": "2.14",
               "libllama-perplexity-impl.so": "2.38",
               "libllama-quantize-impl.so": "2.38",
               "libllama-server-impl.so": "2.38",
-              "libllama.so.1.1.1": "2.38",
-              "libmtmd.so.1.1.1": "2.38",
+              "libllama.so.1.2.0": "2.38",
+              "libmtmd.so.1.2.0": "2.38",
               "llama": "2.34",
               "llama-batched-bench": "2.34",
               "llama-bench": "2.34",
@@ -303,7 +290,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 4,
+          "duration_ms": 3,
           "error": null,
           "details": {
             "leaked": {}
@@ -315,11 +302,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 19,
+          "duration_ms": 18,
           "error": null,
           "details": {
             "returncode": 0,
-            "help_bytes": 64511,
+            "help_bytes": 65565,
             "flags_checked": 12,
             "flags_missing": []
           }
@@ -330,7 +317,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 5,
+          "duration_ms": 4,
           "error": null,
           "details": {
             "rocm_dirs_searched": 6,
@@ -360,188 +347,23 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 1185,
+          "duration_ms": 1644,
           "error": null,
           "details": {
             "entries": 51,
             "missing": [],
-            "bytes": 148084143,
-            "sha256": "a1f1024ca836f71d00edea8a63f5050429ca9d4c4364c9f6642108f6d1f1b4b8",
-            "expected_sha256": "a1f1024ca836f71d00edea8a63f5050429ca9d4c4364c9f6642108f6d1f1b4b8"
-          }
-        }
-      ]
-    },
-    "tier1": {
-      "status": "pass",
-      "tier_name": "GPU functional inference",
-      "counts": {
-        "pass": 7,
-        "fail": 0,
-        "warn": 0,
-        "skip": 0,
-        "total": 7
-      },
-      "tests": [
-        {
-          "id": "T1.1",
-          "name": "server boot",
-          "tier": "tier1",
-          "status": "pass",
-          "gating": true,
-          "duration_ms": null,
-          "error": null,
-          "details": {
-            "port": 8231,
-            "args": [
-              "-lv",
-              "4",
-              "--ctx-size",
-              "4096",
-              "--jinja",
-              "--metrics"
-            ],
-            "model": "Qwen3-0.6B-Q4_0.gguf"
-          }
-        },
-        {
-          "id": "T1.2",
-          "name": "GPU really did the work",
-          "tier": "tier1",
-          "status": "pass",
-          "gating": true,
-          "duration_ms": 1,
-          "error": null,
-          "details": {
-            "gpu_proof": [
-              "using device ROCm0 (AMD Radeon 8060S Graphics)",
-              "ROCm0 model buffer size = 358.78 MiB"
-            ],
-            "devices_selected": [
-              {
-                "device": "ROCm0",
-                "name": "AMD Radeon 8060S Graphics"
-              }
-            ],
-            "model_buffers_mib": [
-              [
-                "ROCm0",
-                358.78
-              ]
-            ],
-            "requested_offload_line": "offloaded 29/29 layers to GPU",
-            "props_status": 200,
-            "props_n_gpu_layers": null
-          }
-        },
-        {
-          "id": "T1.3",
-          "name": "response well-formed",
-          "tier": "tier1",
-          "status": "pass",
-          "gating": true,
-          "duration_ms": 642,
-          "error": null,
-          "details": {
-            "finish_reason": "stop",
-            "chars": 656,
-            "reasoning_chars": 625,
-            "answer_chars": 31,
-            "sample": "Okay, the user is asking for the capital of France in a single short paragraph. Let me think. I know that France's capital is Paris. But how to phrase this concisely?\n\nFirst, I need to make sure I'm not missing any other information. The capital is indeed Paris. So the answer is straightforward. I should mention the city and its significance. Maybe start with \"The capital of France is Paris.\" Then",
-            "replacement_chars": 0
-          }
-        },
-        {
-          "id": "T1.4",
-          "name": "deterministic output",
-          "tier": "tier1",
-          "status": "pass",
-          "gating": false,
-          "duration_ms": 502,
-          "error": null,
-          "details": {
-            "prompt": "What is 2 + 2?",
-            "identical": true,
-            "first": "Okay, so the user is asking, \"What is 2 + 2?\" Hmm, that's a simple math problem. Let me think. Well, addition is combining numbers, right? So 2 plus 2... Well, adding two 2s together. Let me visualize it. If I",
-            "second": "Okay, so the user is asking, \"What is 2 + 2?\" Hmm, that's a simple math problem. Let me think. Well, addition is combining numbers, right? So 2 plus 2... Well, adding two 2s together. Let me visualize it. If I"
-          }
-        },
-        {
-          "id": "T1.5",
-          "name": "reasoning pass completed",
-          "tier": "tier1",
-          "status": "pass",
-          "gating": false,
-          "duration_ms": 0,
-          "error": null,
-          "details": {
-            "reasoning_chars": 625,
-            "answer_chars": 31,
-            "finish_reason": "stop",
-            "reasoning_sample": "Okay, the user is asking for the capital of France in a single short paragraph. Let me think. I know that France's capital is Paris. But how to phrase this concisely?\n\nFirst, I need to make sure I'm n",
-            "answer_sample": "The capital of France is Paris."
-          }
-        },
-        {
-          "id": "T1.6",
-          "name": "ROCm loaded from the expected places",
-          "tier": "tier1",
-          "status": "pass",
-          "gating": true,
-          "duration_ms": 5,
-          "error": null,
-          "details": {
-            "archive_dir": "/mnt/scratch/actions-runner-01/_work/_temp/tier1-f_r_ei6x/x/llama-b13367",
-            "bundled_in_archive": [],
-            "modules_loaded": 47,
-            "rocm_libraries_loaded": [
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_core/lib/libamd_comgr.so.3",
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_core/lib/libamdhip64.so.7",
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_core/lib/libhsa-runtime64.so.1",
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocm_kpack.so.0",
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-register.so.0",
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_core/lib/libroctx64.so.4",
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_bz2.so",
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_drm.so.2",
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_drm_amdgpu.so.1",
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_elf.so.1",
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_liblzma.so.5",
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_numa.so.1",
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_z.so.1",
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_zstd.so.1",
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/libhipblas.so.3",
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/libhipblaslt.so.1",
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/liborigami.so.1",
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocblas.so.5",
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocroller.so.1",
-              "/mnt/scratch/actions-runner-01/_work/_temp/rocm-qual/rocm-10.0.0-gfx1151/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocsolver.so.0"
-            ],
-            "loaded_from_unexpected_place": []
-          }
-        },
-        {
-          "id": "T1.7",
-          "name": "GPU target detected",
-          "tier": "tier1",
-          "status": "pass",
-          "gating": true,
-          "duration_ms": 0,
-          "error": null,
-          "details": {
-            "expected": "gfx1151",
-            "detected": [
-              "gfx1151"
-            ],
-            "device_names": [
-              "AMD Radeon 8060S Graphics"
-            ]
+            "bytes": 148340145,
+            "sha256": "ab43ae3eba53a918056e752af953e91717b62443619d09b1e4b36e00fa1876e9",
+            "expected_sha256": "ab43ae3eba53a918056e752af953e91717b62443619d09b1e4b36e00fa1876e9"
           }
         }
       ]
     }
   },
   "promotion": {
-    "blocked_by": [],
+    "blocked_by": [
+      "tier1 missing"
+    ],
     "version_blocked_by": []
   },
   "gfx": {
@@ -604,8 +426,6 @@
       "gfx950"
     ],
     "missing_from_binary": [],
-    "hardware_validated": [
-      "gfx1151"
-    ]
+    "hardware_validated": []
   }
 }
