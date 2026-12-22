@@ -1,21 +1,21 @@
 {
   "schema_version": 2,
   "kind": "qualification_record",
-  "generated_at": "2026-12-21T16:17:50Z",
+  "generated_at": "2026-12-22T16:19:00Z",
   "build": {
-    "build_id": "llama-bin-ubuntu-rocm-7.14-x64.tar.gz@50777448686",
-    "artifact": "llama-b13567-bin-ubuntu-rocm-7.14-x64.tar.gz",
+    "build_id": "llama-bin-ubuntu-rocm-7.14-x64.tar.gz@51030628137",
+    "artifact": "llama-b13610-bin-ubuntu-rocm-7.14-x64.tar.gz",
     "os": "ubuntu",
     "rocm_version": "7.14",
-    "llamacpp_tag": "b13567",
-    "upstream_sha": "927f2a29acedd486d0fdd1c8802d012ae5078389",
+    "llamacpp_tag": "b13610",
+    "upstream_sha": "726e634cfb82f96a1c9ff11e77cdb1fd63550fa0",
     "gfx_target": "gfx1151",
     "hardware_validated": true,
-    "run_id": "50777448686",
+    "run_id": "51030628137",
     "run_attempt": "1",
     "runner_env": {
       "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
-      "machine_name": "X2-LA03-S03-D06",
+      "machine_name": "X2-LA03-S04-D05",
       "python": "3.12.16",
       "foreign_rocm_env_removed": {},
       "kernel": "7.0.0-43-generic",
@@ -74,7 +74,7 @@
           "details": {
             "backend": "libggml-hip.so",
             "exists": true,
-            "bytes": 157290824
+            "bytes": 154795816
           }
         },
         {
@@ -83,11 +83,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 6741,
+          "duration_ms": 7832,
           "error": null,
           "details": {
             "binary": "libggml-hip.so",
-            "bytes_scanned": 157290824,
+            "bytes_scanned": 154795816,
             "bundle_magic_count": 163,
             "compressed_bundle_count": 163,
             "expected_count": 27,
@@ -315,11 +315,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 18,
+          "duration_ms": 19,
           "error": null,
           "details": {
             "returncode": 0,
-            "help_bytes": 66381,
+            "help_bytes": 66720,
             "flags_checked": 12,
             "flags_missing": []
           }
@@ -360,14 +360,14 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 1098,
+          "duration_ms": 1093,
           "error": null,
           "details": {
             "entries": 51,
             "missing": [],
-            "bytes": 153697989,
-            "sha256": "1836db7c3b7cc63f5b8648c5e91ab6ff93b0c3084e37485654927ceb4b9e93f7",
-            "expected_sha256": "1836db7c3b7cc63f5b8648c5e91ab6ff93b0c3084e37485654927ceb4b9e93f7"
+            "bytes": 150986830,
+            "sha256": "5d2850d76455ee175fa28d06dd6dfd54ba6ccf9f96cd9a2a0c580f95f5fe91af",
+            "expected_sha256": "5d2850d76455ee175fa28d06dd6dfd54ba6ccf9f96cd9a2a0c580f95f5fe91af"
           }
         }
       ]
@@ -440,7 +440,7 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 643,
+          "duration_ms": 641,
           "error": null,
           "details": {
             "finish_reason": "stop",
@@ -457,7 +457,7 @@
           "tier": "tier1",
           "status": "pass",
           "gating": false,
-          "duration_ms": 499,
+          "duration_ms": 496,
           "error": null,
           "details": {
             "prompt": "What is 2 + 2?",
@@ -488,10 +488,10 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 4,
+          "duration_ms": 3,
           "error": null,
           "details": {
-            "archive_dir": "/mnt/scratch/actions-runner-01/_work/_temp/tier1-_bp8e78u/x/llama-b13567",
+            "archive_dir": "/mnt/scratch/actions-runner-01/_work/_temp/tier1-xsammm8n/x/llama-b13610",
             "bundled_in_archive": [],
             "modules_loaded": 46,
             "rocm_libraries_loaded": [
