@@ -1,21 +1,21 @@
 {
   "schema_version": 2,
   "kind": "qualification_record",
-  "generated_at": "2026-12-28T14:05:36Z",
+  "generated_at": "2026-12-29T15:43:41Z",
   "build": {
-    "build_id": "llama-bin-ubuntu-rocm-7.14-x64.tar.gz@52273060405",
-    "artifact": "llama-b13747-bin-ubuntu-rocm-7.14-x64.tar.gz",
+    "build_id": "llama-bin-ubuntu-rocm-7.14-x64.tar.gz@52498085161",
+    "artifact": "llama-b13795-bin-ubuntu-rocm-7.14-x64.tar.gz",
     "os": "ubuntu",
     "rocm_version": "7.14",
-    "llamacpp_tag": "b13747",
-    "upstream_sha": "6a1e889f728c662bff50916d71152465b059c69f",
+    "llamacpp_tag": "b13795",
+    "upstream_sha": "b20d25c0039729d5377509de1e1cd3fb6fe7e910",
     "gfx_target": "gfx1151",
     "hardware_validated": true,
-    "run_id": "52273060405",
+    "run_id": "52498085161",
     "run_attempt": "1",
     "runner_env": {
       "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
-      "machine_name": "X2-LA03-S03-D05",
+      "machine_name": "X2-LA03-S03-D03",
       "python": "3.12.16",
       "foreign_rocm_env_removed": {},
       "kernel": "7.0.0-43-generic",
@@ -74,7 +74,7 @@
           "details": {
             "backend": "libggml-hip.so",
             "exists": true,
-            "bytes": 144755304
+            "bytes": 144529816
           }
         },
         {
@@ -83,11 +83,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 6594,
+          "duration_ms": 6333,
           "error": null,
           "details": {
             "binary": "libggml-hip.so",
-            "bytes_scanned": 144755304,
+            "bytes_scanned": 144529816,
             "bundle_magic_count": 163,
             "compressed_bundle_count": 163,
             "expected_count": 27,
@@ -303,7 +303,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 4,
+          "duration_ms": 3,
           "error": null,
           "details": {
             "leaked": {}
@@ -315,11 +315,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 19,
+          "duration_ms": 18,
           "error": null,
           "details": {
             "returncode": 0,
-            "help_bytes": 67259,
+            "help_bytes": 67749,
             "flags_checked": 12,
             "flags_missing": []
           }
@@ -330,7 +330,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 5,
+          "duration_ms": 4,
           "error": null,
           "details": {
             "rocm_dirs_searched": 6,
@@ -360,14 +360,14 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 1036,
+          "duration_ms": 1054,
           "error": null,
           "details": {
             "entries": 51,
             "missing": [],
-            "bytes": 142315263,
-            "sha256": "5cdb4842bb51d42e39f3de4cb2328bf22955a3b33db0fb57a13a736f6e8ac3bb",
-            "expected_sha256": "5cdb4842bb51d42e39f3de4cb2328bf22955a3b33db0fb57a13a736f6e8ac3bb"
+            "bytes": 141934956,
+            "sha256": "fde6f14bdacc995af687eed09008b16307bd4c52848abba9d8e30715c3771ac8",
+            "expected_sha256": "fde6f14bdacc995af687eed09008b16307bd4c52848abba9d8e30715c3771ac8"
           }
         }
       ]
@@ -440,7 +440,7 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 587,
+          "duration_ms": 605,
           "error": null,
           "details": {
             "finish_reason": "stop",
@@ -457,7 +457,7 @@
           "tier": "tier1",
           "status": "pass",
           "gating": false,
-          "duration_ms": 480,
+          "duration_ms": 433,
           "error": null,
           "details": {
             "prompt": "What is 2 + 2?",
@@ -491,7 +491,7 @@
           "duration_ms": 3,
           "error": null,
           "details": {
-            "archive_dir": "/mnt/scratch/actions-runner-01/_work/_temp/tier1-c55j0i83/x/llama-b13747",
+            "archive_dir": "/mnt/scratch/actions-runner-01/_work/_temp/tier1-lgzfpzb3/x/llama-b13795",
             "bundled_in_archive": [],
             "modules_loaded": 46,
             "rocm_libraries_loaded": [
